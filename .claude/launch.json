@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "phase10",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/Phase10.Web"],
+      "port": 5225
+    }
+  ]
+}

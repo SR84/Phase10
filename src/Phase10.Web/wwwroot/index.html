@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="phase10">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#0e1f61" />
+    <meta name="description" content="Punkte, Phasen und Kartengeber für eure Phase-10-Runde." />
+    <title>Phase 10 Zähler</title>
+    <!-- Relativ, damit die App auch in einem Unterordner läuft (z. B. GitHub Pages). -->
+    <base href="./" />
+    <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link href="manifest.webmanifest" rel="manifest" />
+    <link rel="icon" type="image/png" href="icon-192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="p10-loading">
+            <div class="p10-fan text-6xl" aria-hidden="true">
+                <span class="p10-card p10-color-0">1</span>
+                <span class="p10-card p10-color-1">4</span>
+                <span class="p10-card p10-color-2">7</span>
+                <span class="p10-card p10-color-3">10</span>
+            </div>
+            <div class="p10-loading-bar" role="status" aria-label="Wird geladen"></div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui">
+        Da ist etwas schiefgegangen. Der Punktestand ist gespeichert.
+        <a href="." class="reload underline">Neu laden</a>
+    </div>
+    <script src="js/app.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+
+</html>

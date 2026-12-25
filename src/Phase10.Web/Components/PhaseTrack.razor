@@ -1,0 +1,10 @@
+<span class="flex gap-0.5" role="img" aria-label="@Completed von @PhaseRules.PhaseCount Phasen geschafft">
+    @for (var i = 1; i <= PhaseRules.PhaseCount; i++)
+    {
+        <span class="p10-pip p10-color-@((i - 1) % 4) @(i <= Completed ? "p10-pip-done" : "")"></span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public int Completed { get; set; }
+}

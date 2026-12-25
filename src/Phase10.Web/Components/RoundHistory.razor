@@ -1,0 +1,44 @@
+@inherits GameComponent
+
+<section class="px-3 pt-8 pb-6 tablet:pt-3">
+    <h2 class="text-xl font-bold">Alle Runden</h2>
+    <p class="mb-3 text-sm opacity-80">Zum Korrigieren auf einen Eintrag tippen.</p>
+    <ol class="flex flex-col gap-4">
+        @for (var i = Current.Rounds.Count - 1; i >= 0; i--)
+        {
+            var round = i;
+            if (!Current.Rounds[round].Closed) continue;
+            <li @key="round">
+                <h3 class="mb-1 font-semibold">Runde @(round + 1)</h3>
+                <div class="grid grid-cols-3 gap-1.5 tablet:max-lg:grid-cols-2">
+                    @foreach (var player in Current.Players)
+                    {
+                        var entry = Current.GetEntry(round, player.Id);
+                        var phase = Current.PhaseInRound(player.Id, round);
+                        <button type="button" class="min-w-0 rounded-field bg-base-100 px-2 py-1.5 text-left active:bg-base-300"
+                                aria-label="@Describe(player, round, phase, entry)"
+                                @onclick="() => OnEdit.InvokeAsync((round, player.Id))">
+                            <span class="block truncate text-sm">@player.Name</span>
+                            <span class="p10-numeral block text-2xl">@(entry?.Points.ToString() ?? "–")</span>
+                            @if (entry is not null)
+                            {
+                                <span class="block text-xs @(entry.PhaseDone ? "text-success" : "opacity-80")">
+                                    Phase @phase @(entry.PhaseDone ? "✓" : "✗")
+                                </span>
+                            }
+                        </button>
+                    }
+                </div>
+            </li>
+        }
+    </ol>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback<(int Round, Guid PlayerId)> OnEdit { get; set; }
+
+    private static string Describe(Player player, int round, int phase, ScoreEntry? entry) =>
+        entry is null
+            ? $"{player.Name}, Runde {round + 1}, kein Eintrag"
+            : $"{player.Name}, Runde {round + 1}, {entry.Points} Punkte, Phase {phase} {(entry.PhaseDone ? "geschafft" : "nicht geschafft")}";
+}

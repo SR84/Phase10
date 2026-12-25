@@ -1,0 +1,11 @@
+@* Eine Phase-10-Karte: farbiges Feld mit weißem Rand. Größe über die Schriftgröße. *@
+<span class="p10-card p10-color-@Color @Class" aria-hidden="true"><span>@Value</span></span>
+
+@code {
+    [Parameter, EditorRequired] public int Value { get; set; }
+
+    /// <summary>0 = Rot, 1 = Blau, 2 = Grün, 3 = Gelb.</summary>
+    [Parameter, EditorRequired] public int Color { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

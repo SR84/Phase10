@@ -1,0 +1,24 @@
+@inject IJSRuntime JS
+
+<dialog @ref="_dialog" class="modal modal-bottom sm:modal-middle" aria-label="@Title" @onclose="OnClose">
+    <div class="modal-box max-h-[92dvh] overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div class="mb-4 flex items-start justify-between gap-3">
+            <h2 class="text-2xl font-bold">@Title</h2>
+            <button type="button" class="btn btn-circle btn-ghost -mt-1 -mr-2 text-xl" aria-label="Schließen" @onclick="OnClose">✕</button>
+        </div>
+        @ChildContent
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialog;
+
+    [Parameter, EditorRequired] public required string Title { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await JS.InvokeVoidAsync("phase10.showModal", _dialog);
+    }
+}

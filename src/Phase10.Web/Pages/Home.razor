@@ -1,0 +1,13 @@
+@page "/"
+@inherits GameComponent
+
+<PageTitle>Phase 10 Zähler</PageTitle>
+
+@if (Current.IsStarted)
+{
+    <Board />
+}
+else
+{
+    <Lobby />
+}

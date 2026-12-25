@@ -1,0 +1,135 @@
+@* Eingabe für einen Spieler in einer Runde. Am Handy in einem Fenster, am Tablet in der rechten Spalte. *@
+@inject GameService Games
+
+<form @onsubmit="Save">
+    <p class="mb-2 font-semibold">Phase @_phase.Number: @_phase.Description</p>
+    <PhaseExample Phase="_phase" />
+
+    <div class="mt-4 grid grid-cols-2 tablet:mt-3 gap-2" role="group" aria-label="Phase geschafft?">
+        <button type="button" class="btn h-14 text-lg tablet:h-12 tablet:text-base @(_phaseDone == true ? "btn-success" : "")" aria-pressed="@Pressed(true)"
+                @onclick="() => _phaseDone = true">Geschafft</button>
+        <button type="button" class="btn h-14 text-lg tablet:h-12 tablet:text-base @(_phaseDone == false ? "btn-secondary" : "")" aria-pressed="@Pressed(false)"
+                @onclick="() => _phaseDone = false">Nicht geschafft</button>
+    </div>
+
+    <div class="mt-6 flex items-center tablet:mt-3 justify-between gap-3">
+        <label for="points" class="font-semibold">Punkte auf der Hand</label>
+        <input id="points" class="p10-numeral input h-16 w-28 tablet:h-14 text-center text-4xl" type="text" inputmode="numeric"
+               autocomplete="off" placeholder="?" value="@Total" @oninput="OnTyped" />
+    </div>
+
+    <div class="mt-3 grid grid-cols-2 gap-2">
+        @for (var i = 0; i < PhaseRules.CardKinds.Count; i++)
+        {
+            var index = i;
+            var kind = PhaseRules.CardKinds[i];
+            <div class="join w-full">
+                <button type="button" class="btn join-item h-16 flex-1 tablet:h-13 flex-col gap-0 px-1" @onclick="() => Count(index, 1)"
+                        aria-label="@kind.Name, plus @kind.Points Punkte">
+                    <span class="text-base">@kind.Name</span>
+                    <span class="text-sm font-normal opacity-80">+@kind.Points</span>
+                </button>
+                <button type="button" class="btn join-item h-16 w-14 tablet:h-13 border-l-base-content/30 flex-col gap-0 px-0" disabled="@(_counts[index] == 0)"
+                        aria-label="@kind.Name, eine Karte weniger (jetzt @_counts[index])" @onclick="() => Count(index, -1)">
+                    <span class="text-lg">@_counts[index]</span>
+                    <span class="text-sm leading-none">−</span>
+                </button>
+            </div>
+        }
+    </div>
+    <button type="button" class="btn btn-block mt-2 h-14 tablet:h-12" @onclick="WentOut">Alle Karten los: 0 Punkte</button>
+
+    @if (_phaseDone == false && Total is > 0 and < PhaseRules.MinPointsWithoutPhase)
+    {
+        <p class="mt-3 text-sm text-warning">
+            Ohne ausgelegte Phase sind noch @PhaseRules.HandSize Karten auf der Hand, also mindestens @PhaseRules.MinPointsWithoutPhase Punkte.
+        </p>
+    }
+    @if (_message is not null)
+    {
+        <p class="mt-3 text-error" role="alert">@_message</p>
+    }
+
+    @* Am Tablet klebt der Knopf unten in der Spalte, damit er nie aus dem Bild rutscht. *@
+    <div class="mt-5 tablet:sticky tablet:bottom-0 tablet:-mx-4 tablet:mt-1 tablet:bg-base-100 tablet:px-4 tablet:py-2">
+        <button class="btn btn-primary btn-lg btn-block disabled:text-base-content/80" disabled="@(_phaseDone is null || Total is null)">@SaveLabel</button>
+    </div>
+    @if (_existing is not null && !Games.Current.Rounds[Round].Closed)
+    {
+        <button type="button" class="btn btn-ghost btn-block mt-1" @onclick="Clear">Eintrag löschen</button>
+    }
+</form>
+
+@code {
+    private readonly int[] _counts = new int[PhaseRules.CardKinds.Count];
+    private Phase _phase = null!;
+    private ScoreEntry? _existing;
+    private bool? _phaseDone;
+    private int? _typed;
+    private string? _message;
+
+    [Parameter, EditorRequired] public int Round { get; set; }
+    [Parameter, EditorRequired] public Guid PlayerId { get; set; }
+
+    /// <summary>Nach dem Speichern. True, wenn der Eintrag neu war und nicht nur korrigiert wurde.</summary>
+    [Parameter, EditorRequired] public EventCallback<bool> OnSaved { get; set; }
+
+    /// <summary>Nach dem Löschen des Eintrags.</summary>
+    [Parameter, EditorRequired] public EventCallback OnCleared { get; set; }
+
+    /// <summary>Getippte Zahl plus angetippte Karten, null solange nichts eingegeben ist.</summary>
+    private int? Total
+    {
+        get
+        {
+            var cards = _counts.Select((count, i) => count * PhaseRules.CardKinds[i].Points).Sum();
+            return _typed is null && cards == 0 ? null : (_typed ?? 0) + cards;
+        }
+    }
+
+    private string SaveLabel => (_phaseDone, Total) switch
+    {
+        (null, _) => "Phase geschafft oder nicht?",
+        (_, null) => "Punkte fehlen noch",
+        _ => $"{Total} Punkte eintragen",
+    };
+
+    protected override void OnInitialized()
+    {
+        var game = Games.Current;
+        _phase = PhaseRules.Get(game.PhaseInRound(PlayerId, Round));
+        _existing = game.GetEntry(Round, PlayerId);
+        _phaseDone = _existing?.PhaseDone;
+        _typed = _existing?.Points;
+    }
+
+    private string Pressed(bool value) => _phaseDone == value ? "true" : "false";
+
+    private void OnTyped(ChangeEventArgs e)
+    {
+        Array.Clear(_counts);
+        _typed = int.TryParse(e.Value?.ToString(), out var points) ? points : null;
+    }
+
+    private void Count(int kind, int change) => _counts[kind] = Math.Max(0, _counts[kind] + change);
+
+    private void WentOut()
+    {
+        Array.Clear(_counts);
+        _typed = 0;
+        _phaseDone = true;
+    }
+
+    private async Task Save()
+    {
+        if (_phaseDone is not { } done || Total is not { } points) return;
+        _message = Games.Update(g => g.SetEntry(Round, PlayerId, new ScoreEntry(done, points)));
+        if (_message is null) await OnSaved.InvokeAsync(_existing is null);
+    }
+
+    private async Task Clear()
+    {
+        _message = Games.Update(g => g.ClearEntry(Round, PlayerId));
+        if (_message is null) await OnCleared.InvokeAsync();
+    }
+}

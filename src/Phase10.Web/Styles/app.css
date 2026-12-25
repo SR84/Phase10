@@ -1,0 +1,288 @@
+/* Quelle für wwwroot/css/app.css. Nach Änderungen "npm run css" ausführen. */
+@import "tailwindcss" source(none);
+@source "../**/*.razor";
+@source "../wwwroot/index.html";
+
+@plugin "daisyui" {
+  themes: false;
+  logs: false;
+}
+
+/* Ab Tabletgröße, gleiche Bedingung wie in js/app.js. Die Gerätemaße schließen quer gehaltene Handys
+   aus. Die Fensterhöhe taugt dafür nicht, weil sie mit eingeblendeter Tastatur schrumpft. */
+@custom-variant tablet (@media (min-width: 48rem) and (min-device-width: 35rem) and (min-device-height: 35rem));
+
+/* Königsblau der Schachtel, dazu die vier Kartenfarben. */
+@plugin "daisyui/theme" {
+  name: "phase10";
+  default: true;
+  color-scheme: dark;
+  --color-base-100: #1f3ca3;
+  --color-base-200: #162c80;
+  --color-base-300: #0e1f61;
+  --color-base-content: #ffffff;
+  --color-primary: #ffcb1f;
+  --color-primary-content: #1d1600;
+  --color-secondary: #d92632;
+  --color-secondary-content: #ffffff;
+  --color-accent: #1a8f47;
+  --color-accent-content: #ffffff;
+  --color-neutral: #0e1f61;
+  --color-neutral-content: #ffffff;
+  --color-info: #8fc7ff;
+  --color-info-content: #06143d;
+  --color-success: #5fe08c;
+  --color-success-content: #03230f;
+  --color-warning: #ffd95c;
+  --color-warning-content: #1d1600;
+  --color-error: #ffb0b0;
+  --color-error-content: #3a0508;
+  --radius-selector: 1rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+:root {
+  --card-red: #d92632;
+  --card-blue: #1467d8;
+  --card-green: #1a8f47;
+  --card-yellow: #ffcb1f;
+  --font-numeral: "Avenir Next Condensed", "sans-serif-condensed", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
+}
+
+@layer base {
+  /* Fester Bildschirm wie bei einer App: die Seite selbst scrollt, zoomt und federt nie. */
+  html,
+  body {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: pan-y;
+    background: var(--color-base-200);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Alles in rem wächst mit: größer lesbar, wenn das Tablet in der Tischmitte liegt. */
+  html {
+    @variant tablet {
+      font-size: 112.5%;
+    }
+  }
+
+  input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
+@layer components {
+  .p10-app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+
+    @variant tablet {
+      max-width: none;
+    }
+  }
+
+  /* Der einzige Bereich, der scrollt. */
+  .p10-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  /* Am Tablet zwei Spalten, die unabhängig voneinander scrollen. Am Handy stehen sie untereinander. */
+  .p10-columns {
+    @variant tablet {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: minmax(0, 1fr);
+      overflow: hidden;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .p10-columns {
+      grid-template-columns: 3fr 2fr;
+    }
+  }
+
+  .p10-column {
+    @variant tablet {
+      min-width: 0;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      padding-bottom: 1.5rem;
+    }
+  }
+
+  .p10-numeral {
+    font-family: var(--font-numeral);
+    font-weight: 800;
+    font-style: italic;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+
+  .p10-color-0 { --card: var(--card-red); --card-ink: #fff; }
+  .p10-color-1 { --card: var(--card-blue); --card-ink: #fff; }
+  .p10-color-2 { --card: var(--card-green); --card-ink: #fff; }
+  .p10-color-3 { --card: var(--card-yellow); --card-ink: #1d1600; }
+
+  .p10-card {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.25em;
+    height: 1.75em;
+    border: 0.09em solid #fff;
+    border-radius: 0.2em;
+    background: var(--card);
+    color: var(--card-ink);
+    box-shadow: 0 0 0 1px rgb(6 16 56 / 0.45);
+    font-family: var(--font-numeral);
+    font-weight: 800;
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .p10-meld { display: flex; }
+  .p10-meld .p10-card + .p10-card { margin-left: -0.12em; }
+
+  .p10-fan { display: flex; }
+  .p10-fan .p10-card { transform-origin: 50% 120%; }
+  .p10-fan .p10-card + .p10-card { margin-left: -0.3em; }
+  .p10-fan .p10-card:nth-child(1) { transform: rotate(-12deg); }
+  .p10-fan .p10-card:nth-child(2) { transform: rotate(-4deg); }
+  .p10-fan .p10-card:nth-child(3) { transform: rotate(4deg); }
+  .p10-fan .p10-card:nth-child(4) { transform: rotate(12deg); }
+
+  .p10-pip {
+    flex: 1 1 0;
+    max-width: 0.7rem;
+    height: 0.95rem;
+    border-radius: 0.15rem;
+    border: 1.5px solid rgb(255 255 255 / 0.45);
+  }
+
+  .p10-pip-done {
+    border-color: #fff;
+    background: var(--card);
+  }
+
+  .p10-dealer-bar {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    padding: env(safe-area-inset-top) 0.35rem 0 0;
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+
+  .p10-dealer {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.35rem 0.7rem 1rem;
+    cursor: pointer;
+  }
+
+  .p10-menu-button {
+    display: grid;
+    flex: none;
+    width: 3rem;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  /* Kartenstapel mit Rückseite in den vier Farben. */
+  .p10-deck {
+    flex: none;
+    width: 2.1rem;
+    height: 2.9rem;
+    border: 3px solid #fff;
+    border-radius: 0.4rem;
+    background: conic-gradient(var(--card-blue) 25%, var(--card-green) 0 50%, var(--card-yellow) 0 75%, var(--card-red) 0);
+    box-shadow: 0 0 0 1px #0e1f61, 3px 3px 0 0 #fff, 3px 3px 0 1px #0e1f61;
+  }
+
+  .p10-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.7rem 0.9rem 0.7rem 0.7rem;
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+  }
+
+  .p10-row-editing { box-shadow: inset 0 0 0 3px var(--color-primary); }
+  .p10-row:not(:disabled) { cursor: pointer; }
+  .p10-row:not(:disabled):active { background: var(--color-base-300); }
+
+  .p10-row:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+  }
+
+  .p10-dealer:focus-visible,
+  .p10-menu-button:focus-visible {
+    outline: 3px solid var(--color-base-300);
+    outline-offset: -3px;
+  }
+
+  .p10-bottom-bar {
+    flex: none;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--color-base-300);
+  }
+}
+
+/* Ladeanzeige und Fehlerleiste, die Blazor selbst steuert. */
+.p10-loading {
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+}
+
+.p10-loading-bar {
+  width: 12rem;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: linear-gradient(var(--color-primary) 0 0) 0 / var(--blazor-load-percentage, 0%) 100% no-repeat var(--color-base-300);
+}
+
+#blazor-error-ui {
+  display: none;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1000;
+  padding: 1rem;
+  background: var(--color-secondary);
+  color: #fff;
+}

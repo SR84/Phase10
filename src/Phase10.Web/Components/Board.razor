@@ -1,0 +1,260 @@
+@inherits GameComponent
+@inject ScreenInfo Screen
+
+@if (!Current.IsFinished)
+{
+    <h1 class="sr-only">Runde @RoundNumber</h1>
+    <header class="p10-dealer-bar" @onkeydown="CloseMenuOnEscape">
+        <button type="button" class="p10-dealer" @onclick="() => Show(View.Players)" aria-label="@Current.Dealer!.Name gibt, @Current.Starter!.Name fängt an. Ändern">
+            <span class="p10-deck max-[22rem]:hidden" aria-hidden="true"></span>
+            <span class="min-w-0 flex-1 text-left">
+                <span class="flex gap-1.5 text-2xl leading-tight font-bold tablet:text-4xl"><span class="truncate">@Current.Dealer.Name</span><span class="shrink-0">gibt</span></span>
+                <span class="flex gap-1 text-lg leading-tight tablet:text-2xl"><span class="truncate">@Current.Starter.Name</span><span class="shrink-0">fängt an</span></span>
+            </span>
+            <span class="p10-numeral flex shrink-0 flex-col items-center tablet:flex-row tablet:gap-2 tablet:text-4xl">
+                <span>Runde</span>
+                <span class="text-3xl leading-none tablet:text-4xl">@RoundNumber</span>
+            </span>
+        </button>
+        <button type="button" class="p10-menu-button" aria-label="Menü" aria-haspopup="true" aria-expanded="@(_menuOpen ? "true" : "false")"
+                @onclick="() => _menuOpen = !_menuOpen">
+            <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+        @if (_menuOpen)
+        {
+            @* Unsichtbare Fläche: Tippen neben das Menü schließt es. *@
+            <div class="fixed inset-0" @onclick="() => _menuOpen = false"></div>
+            <ul class="menu menu-lg absolute top-full right-2 mt-2 w-72 rounded-box bg-base-300 text-base-content shadow-xl">
+                <li><button type="button" class="py-3" @onclick="() => Show(View.Players)">Spieler und Kartengeber</button></li>
+                <li><button type="button" class="py-3" @onclick="() => Show(View.Phases)">Alle Phasen</button></li>
+                <li><button type="button" class="py-3" @onclick="() => Show(View.Restart)">Neues Spiel</button></li>
+            </ul>
+        }
+    </header>
+}
+
+<div class="p10-scroll p10-columns">
+<div class="p10-column">
+@if (Current.IsFinished)
+{
+    var winners = Current.Winners();
+    <header class="px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-6 text-center">
+        <div class="p10-fan mx-auto mb-5 justify-center text-6xl">
+            <PlayingCard Value="1" Color="0" />
+            <PlayingCard Value="4" Color="1" />
+            <PlayingCard Value="7" Color="2" />
+            <PlayingCard Value="10" Color="3" />
+        </div>
+        <h1 class="p10-numeral text-5xl break-words">@string.Join(" und ", winners.Select(p => p.Name)) @(winners.Count == 1 ? "gewinnt" : "gewinnen")!</h1>
+        <p class="mt-2 text-lg opacity-90">
+            Phase 10 geschafft mit @Current.TotalPoints(winners[0].Id) Punkten nach @Current.Rounds.Count Runden.
+        </p>
+        @if (winners.Count > 1)
+        {
+            <p class="mt-1 opacity-90">Bei Gleichstand spielt ihr nach den Regeln Phase 10 noch einmal gegeneinander.</p>
+        }
+    </header>
+}
+
+<ul class="flex flex-col gap-2 px-3 py-3">
+    @foreach (var player in Rows)
+    {
+        var entry = Current.IsFinished ? null : Current.GetEntry(Current.CurrentRound, player.Id);
+        var phase = PhaseRules.Get(Current.PhaseInRound(player.Id, Current.CurrentRound));
+        <li @key="player.Id">
+            <button type="button" class="p10-row @(player.Active ? "" : "opacity-50") @(IsEditingBeside && _edit.PlayerId == player.Id ? "p10-row-editing" : "")" disabled="@(Current.IsFinished || !player.Active)"
+                    @onclick="() => Edit(Current.CurrentRound, player.Id)">
+                <PlayingCard Value="phase.Number" Color="(phase.Number - 1) % 4" Class="text-4xl" />
+                <span class="min-w-0 flex-1 text-left">
+                    <span class="flex items-center gap-2">
+                        <span class="truncate text-xl font-bold">@player.Name</span>
+                        @if (!player.Active)
+                        {
+                            <span class="badge badge-sm">ausgestiegen</span>
+                        }
+                        else if (!Current.IsFinished && player == Current.Dealer)
+                        {
+                            <span class="badge badge-primary badge-sm shrink-0">gibt</span>
+                        }
+                        else if (!Current.IsFinished && player == Current.Starter)
+                        {
+                            <span class="badge badge-sm shrink-0">fängt an</span>
+                        }
+                    </span>
+                    <span class="mb-1.5 block text-sm leading-snug opacity-90">@phase.Description</span>
+                    <PhaseTrack Completed="Current.CompletedPhases(player.Id)" />
+                </span>
+                <span class="shrink-0 text-right">
+                    <span class="p10-numeral block text-4xl leading-none tablet:text-5xl">@Current.TotalPoints(player.Id)</span>
+                    @if (entry is not null)
+                    {
+                        <span class="mt-1 block text-sm font-semibold @(entry.PhaseDone ? "text-success" : "")">+@entry.Points @(entry.PhaseDone ? "✓" : "✗")</span>
+                    }
+                    else if (Current.Rounds[0].Closed)
+                    {
+                        <span class="mt-1 block text-sm opacity-90">Platz @Current.Place(player.Id)</span>
+                    }
+                    else
+                    {
+                        <span class="mt-1 block text-sm opacity-90">Punkte</span>
+                    }
+                </span>
+            </button>
+        </li>
+    }
+</ul>
+</div>
+
+<div class="p10-column @(IsEditingBeside ? "tablet:scroll-pb-24 tablet:bg-base-100 tablet:pb-0" : "tablet:bg-base-300/50")">
+    @if (IsEditingBeside)
+    {
+        <section class="px-4 pt-3" aria-label="@EditTitle">
+            <div class="mb-2 flex items-start justify-between gap-3">
+                <h2 class="text-2xl font-bold">@EditTitle</h2>
+                <button type="button" class="btn btn-circle btn-ghost -mt-1 -mr-2 text-xl" aria-label="Schließen" @onclick="Close">✕</button>
+            </div>
+            @EntryFields
+        </section>
+    }
+    else if (Current.Rounds[0].Closed)
+    {
+        <RoundHistory OnEdit="e => Edit(e.Round, e.PlayerId)" />
+    }
+    else
+    {
+        <p class="hidden px-6 pt-8 text-center opacity-80 tablet:block">Nach der ersten Runde stehen hier alle Einträge.</p>
+    }
+</div>
+</div>
+
+@if (!IsEditingBeside)
+{
+<div class="p10-bottom-bar">
+    @if (Current.IsFinished)
+    {
+        <button type="button" class="btn btn-primary btn-lg btn-block tablet:mx-auto tablet:flex tablet:max-w-xl" @onclick="Restart">Neues Spiel</button>
+    }
+    else if (Current.CanCloseRound)
+    {
+        @if (FinisherHint is { } hint)
+        {
+            <p class="mb-2 text-center text-sm text-warning">@hint</p>
+        }
+        <button type="button" class="btn btn-primary btn-lg btn-block tablet:mx-auto tablet:flex tablet:max-w-xl" @onclick="CloseRound">Runde @RoundNumber abschließen</button>
+    }
+    else
+    {
+        @if (!Current.Rounds[^1].Entries.IsEmpty)
+        {
+            <p class="mb-2 truncate text-center text-sm">Es fehlen: @string.Join(", ", Current.MissingPlayers().Select(p => p.Name))</p>
+        }
+        <button type="button" class="btn btn-primary btn-lg btn-block tablet:mx-auto tablet:flex tablet:max-w-xl" @onclick="EditNextMissing">Runde zu Ende: Punkte eintragen</button>
+    }
+</div>
+}
+
+@switch (_view)
+{
+    case View.Entry when !IsEditingBeside:
+        <Modal @key="_edit" Title="@EditTitle" OnClose="Close">@EntryFields</Modal>
+        break;
+    case View.Phases:
+        <PhasesDialog OnClose="Close" />
+        break;
+    case View.Players:
+        <Modal Title="Spieler und Kartengeber" OnClose="Close">
+            <SeatEditor />
+        </Modal>
+        break;
+    case View.Restart:
+        <Modal Title="Neues Spiel beginnen?" OnClose="Close">
+            <p>Der Punktestand aus @RoundNumber @(RoundNumber == 1 ? "Runde" : "Runden") wird gelöscht. Die Spieler bleiben.</p>
+            <button type="button" class="btn btn-secondary btn-lg btn-block mt-5" @onclick="Restart">Punktestand löschen</button>
+            <button type="button" class="btn btn-lg btn-block mt-2" @onclick="Close">Weiterspielen</button>
+        </Modal>
+        break;
+}
+
+@code {
+    private enum View { None, Entry, Players, Phases, Restart }
+
+    private View _view;
+    private bool _menuOpen;
+    private (int Round, Guid PlayerId) _edit;
+
+    /// <summary>Am Tablet ist neben der Spielerliste Platz für die Eingabe, sie verdeckt dort nichts.</summary>
+    private bool IsEditingBeside => _view == View.Entry && Screen.IsTablet;
+
+    private string EditTitle => $"{Current.FindPlayer(_edit.PlayerId)!.Name}, Runde {_edit.Round + 1}";
+
+    private RenderFragment EntryFields =>
+        @<EntryForm @key="_edit" Round="_edit.Round" PlayerId="_edit.PlayerId" OnSaved="Saved" OnCleared="Close" />;
+
+    private int RoundNumber => Current.CurrentRound + 1;
+
+    // Während des Spiels in Sitzreihenfolge, damit der Geber sichtbar weiterwandert. Am Ende nach Platz.
+    private IEnumerable<Player> Rows => Current.IsFinished ? Current.Players.OrderBy(p => Current.Place(p.Id)) : Current.Players;
+
+    /// <summary>Genau einer beendet die Runde mit 0 Punkten. Alles andere ist vermutlich ein Tippfehler.</summary>
+    private string? FinisherHint =>
+        Current.Rounds[^1].Entries.Values.Count(e => e.Points == 0) switch
+        {
+            0 => "Niemand hat 0 Punkte. Stimmt das?",
+            1 => null,
+            _ => "Mehrere haben 0 Punkte. Stimmt das?",
+        };
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Screen.Changed += StateHasChanged;
+    }
+
+    public override void Dispose()
+    {
+        Screen.Changed -= StateHasChanged;
+        base.Dispose();
+    }
+
+    private void Show(View view)
+    {
+        _menuOpen = false;
+        _view = view;
+    }
+
+    private void CloseMenuOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _menuOpen = false;
+    }
+
+    private void Edit(int round, Guid playerId)
+    {
+        _edit = (round, playerId);
+        _view = View.Entry;
+    }
+
+    private void EditNextMissing()
+    {
+        if (Current.MissingPlayers() is [var next, ..]) Edit(Current.CurrentRound, next.Id);
+        else Close();
+    }
+
+    private void Saved(bool isNew)
+    {
+        // Beim Rundenende gleich zum nächsten Spieler, bei Korrekturen zurück zur Übersicht.
+        if (isNew && _edit.Round == Current.CurrentRound) EditNextMissing();
+        else Close();
+    }
+
+    private void CloseRound() => Games.Update(g => g.CloseRound(g.CurrentRound));
+
+    private void Restart()
+    {
+        Close();
+        Games.Update(g => g.Restart());
+    }
+
+    private void Close() => _view = View.None;
+}

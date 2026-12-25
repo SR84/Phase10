@@ -1,0 +1,40 @@
+@inherits GameComponent
+
+<div class="p10-scroll">
+<header class="mx-auto max-w-xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-6">
+    <div class="p10-fan mb-5 pl-4 text-6xl">
+        <PlayingCard Value="1" Color="0" />
+        <PlayingCard Value="4" Color="1" />
+        <PlayingCard Value="7" Color="2" />
+        <PlayingCard Value="10" Color="3" />
+    </div>
+    <h1 class="p10-numeral text-5xl">Phase 10 Zähler</h1>
+    <p class="mt-2 text-lg opacity-90">Wer spielt mit?</p>
+</header>
+
+<div class="mx-auto max-w-xl px-4 pb-6">
+    <SeatEditor />
+    <button type="button" class="btn btn-ghost mt-4 -ml-4" @onclick="() => _showPhases = true">Alle Phasen und Kartenwerte</button>
+</div>
+</div>
+
+<div class="p10-bottom-bar">
+    @if (Current.Players.Count >= Game.MinPlayers)
+    {
+        <p class="mb-2 text-center">@Current.Dealer!.Name gibt, @Current.Starter!.Name fängt an.</p>
+        <button type="button" class="btn btn-primary btn-lg btn-block tablet:mx-auto tablet:flex tablet:max-w-xl" @onclick="() => Games.Update(g => g.Start())">Spiel starten</button>
+    }
+    else
+    {
+        <p class="py-3 text-center">Ab @Game.MinPlayers Spielern kann es losgehen.</p>
+    }
+</div>
+
+@if (_showPhases)
+{
+    <PhasesDialog OnClose="() => _showPhases = false" />
+}
+
+@code {
+    private bool _showPhases;
+}

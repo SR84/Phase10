@@ -1,0 +1,16 @@
+@* Zeigt eine Phase als ausgelegte Beispielkarten. *@
+<div class="flex flex-wrap gap-x-3 gap-y-1 text-lg">
+    @foreach (var group in Phase.Example)
+    {
+        <div class="p10-meld">
+            @foreach (var card in group)
+            {
+                <PlayingCard Value="card.Value" Color="card.Color" />
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required Phase Phase { get; set; }
+}

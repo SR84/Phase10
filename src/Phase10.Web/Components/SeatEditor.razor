@@ -1,0 +1,68 @@
+@* Spieler in Sitzreihenfolge: hinzufügen, umsortieren, Geber wählen, entfernen oder aussteigen lassen. *@
+@inherits GameComponent
+
+<form class="join w-full" @onsubmit="Add">
+    <input class="input input-lg join-item w-full" placeholder="Name" aria-label="Name des neuen Spielers"
+           maxlength="@Game.MaxNameLength" autocomplete="off" autocapitalize="words" enterkeyhint="done"
+           @bind="_name" @bind:event="oninput" @ref="_input" />
+    <button class="btn btn-lg btn-primary join-item">Hinzufügen</button>
+</form>
+
+@if (_message is not null)
+{
+    <p class="mt-2 text-error" role="alert">@_message</p>
+}
+
+@if (Current.Players.Count > 0)
+{
+    <p class="mt-5 mb-2 text-sm opacity-80">
+        Sortiert so, wie ihr im Uhrzeigersinn sitzt. Tippt auf „Gibt“, um den Kartengeber zu ändern.
+    </p>
+    <ul class="flex flex-col gap-2">
+        @foreach (var player in Current.Players)
+        {
+            var index = Current.Players.IndexOf(player);
+            var isDealer = Current.Dealer == player;
+            <li @key="player.Id" class="flex items-center gap-1 rounded-field bg-base-300 py-1.5 pr-1 pl-3">
+                <span class="min-w-0 flex-1 truncate text-lg font-semibold @(player.Active ? "" : "line-through opacity-60")">@player.Name</span>
+                @if (player.Active)
+                {
+                    <button type="button" class="btn btn-sm h-10 @(isDealer ? "btn-primary" : "btn-ghost opacity-70")"
+                            aria-pressed="@(isDealer ? "true" : "false")" aria-label="@player.Name gibt die Karten"
+                            @onclick="() => Apply(g => g.SetDealer(player.Id))">Gibt</button>
+                }
+                <button type="button" class="btn btn-ghost btn-square btn-sm h-10" disabled="@(index == 0)"
+                        aria-label="@player.Name nach oben" @onclick="() => Apply(g => g.MovePlayer(player.Id, -1))">▲</button>
+                <button type="button" class="btn btn-ghost btn-square btn-sm h-10" disabled="@(index == Current.Players.Count - 1)"
+                        aria-label="@player.Name nach unten" @onclick="() => Apply(g => g.MovePlayer(player.Id, 1))">▼</button>
+                @if (!Current.IsStarted)
+                {
+                    <button type="button" class="btn btn-ghost btn-square btn-sm h-10" aria-label="@player.Name entfernen"
+                            @onclick="() => Apply(g => g.RemovePlayer(player.Id))">✕</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-ghost btn-sm h-10 px-2" @onclick="() => Apply(g => g.SetActive(player.Id, !player.Active))">
+                        @(player.Active ? "Steigt aus" : "Spielt weiter")
+                    </button>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private string _name = "";
+    private string? _message;
+    private ElementReference _input;
+
+
+    private async Task Add()
+    {
+        Apply(g => g.AddPlayer(_name));
+        if (_message is null) _name = "";
+        await _input.FocusAsync();
+    }
+
+    private void Apply(Func<Game, Game> change) => _message = Games.Update(change);
+}

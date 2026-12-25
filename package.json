@@ -1,0 +1,14 @@
+{
+  "name": "phase10-styles",
+  "private": true,
+  "description": "Baut das CSS der App aus Tailwind und daisyUI. Nur nötig, wenn sich Oberfläche oder Farben ändern.",
+  "scripts": {
+    "css": "tailwindcss -i src/Phase10.Web/Styles/app.css -o src/Phase10.Web/wwwroot/css/app.css --minify",
+    "css:watch": "npm run css -- --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "daisyui": "^5.8.3",
+    "tailwindcss": "^4.3.5"
+  }
+}
