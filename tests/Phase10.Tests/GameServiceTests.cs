@@ -7,9 +7,9 @@ public class GameServiceTests
 {
     private class MemoryStorage : IGameStorage
     {
-        public string? Json;
-        public string? Load() => Json;
-        public void Save(string json) => Json = json;
+        public readonly Dictionary<string, string> Values = [];
+        public string? Load(string name) => Values.GetValueOrDefault(name);
+        public void Save(string name, string value) => Values[name] = value;
     }
 
     private static GameService Open(IGameStorage storage) => new(storage, NullLogger<GameService>.Instance);
@@ -38,13 +38,53 @@ public class GameServiceTests
         var games = Open(storage);
 
         Assert.NotNull(games.Update(g => g.Start()));
-        Assert.Same(Game.Empty, games.Current);
-        Assert.Null(storage.Json);
+        Assert.Empty(games.Current.Players);
+        Assert.Empty(storage.Values);
     }
 
     [Fact]
     public void Kaputter_Spielstand_startet_leer()
     {
-        Assert.Same(Game.Empty, Open(new MemoryStorage { Json = "{kaputt" }).Current);
+        Assert.Empty(Open(new MemoryStorage { Values = { ["spiel"] = "{kaputt" } }).Current.Players);
+    }
+
+    [Fact]
+    public void Spielstand_von_vor_Skip_Bo_bleibt_lesbar()
+    {
+        const string id = "11111111-1111-1111-1111-111111111111", other = "22222222-2222-2222-2222-222222222222";
+        var json = $$$"""
+            {"Players":[{"Id":"{{{id}}}","Name":"Sebastian","Active":true},{"Id":"{{{other}}}","Name":"Patty","Active":true}],
+             "Rounds":[{"DealerId":"{{{id}}}","Entries":{"{{{id}}}":{"PhaseDone":true,"Points":45}},"Closed":false}],"FirstDealerId":null}
+            """;
+
+        var game = Open(new MemoryStorage { Values = { ["spiel"] = json } }).Current;
+
+        Assert.Equal(GameKind.Phase10, game.Kind);
+        Assert.Equal(new ScoreEntry(true, 45), game.GetEntry(0, Guid.Parse(id)));
+        Assert.Equal(["Patty"], game.MissingPlayers().Select(p => p.Name));
+    }
+
+    [Fact]
+    public void Wechsel_der_Spielart_laesst_das_andere_Spiel_liegen()
+    {
+        var storage = new MemoryStorage();
+        var games = Open(storage);
+        games.Update(g => g.AddPlayer("Anna").AddPlayer("Ben").Start());
+        var anna = games.Current.Players[0].Id;
+        games.Update(g => g.SetEntry(0, anna, new ScoreEntry(true, 45)));
+
+        Assert.Null(games.SwitchTo(GameKind.SkipBo));
+        Assert.False(games.Current.IsStarted);
+        Assert.Equal(["Anna", "Ben"], games.Current.Players.Select(p => p.Name));
+        games.Update(g => g.Start());
+
+        var reopened = Open(storage);
+        Assert.Equal(GameKind.SkipBo, reopened.Current.Kind);
+        Assert.True(reopened.Current.IsStarted);
+
+        reopened.SwitchTo(GameKind.Phase10);
+        Assert.Equal(45, reopened.Current.TotalPoints(anna));
+        reopened.SwitchTo(GameKind.SkipBo);
+        Assert.True(reopened.Current.IsStarted);
     }
 }

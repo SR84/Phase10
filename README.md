@@ -1,6 +1,6 @@
 # Phase 10 Zähler
 
-Zählt Punkte, Phasen und Runden für das Kartenspiel Phase 10. Die App läuft komplett auf dem Handy,
+Zählt Punkte, Phasen und Runden für die Kartenspiele Phase 10 und Skip-Bo. Die App läuft komplett auf dem Handy,
 ohne Server und nach dem ersten Laden auch ohne Internet (Blazor WebAssembly als PWA).
 
 ## Was sie kann
@@ -14,6 +14,14 @@ ohne Server und nach dem ersten Laden auch ohne Internet (Blazor WebAssembly als
 - **Sieger:** Wer Phase 10 geschafft hat und die wenigsten Punkte hat.
 
 Kartenwerte: 1 bis 9 zählen 5, 10 bis 12 zählen 10, Aussetzer 15, Joker 25 Punkte.
+
+### Skip-Bo
+
+Die Spielart wählt man vor Spielbeginn oder im Menü. Jede hat ihren eigenen Spielstand, beim Wechseln geht nichts verloren.
+
+- **Runde eintragen:** Sieger antippen, bei den anderen die Restkarten im Spielerstapel eingeben.
+- **Punkte:** Der Sieger bekommt 25 Punkte und 5 für jede Restkarte der anderen. Wer zuerst 500 hat, gewinnt.
+- **Austeilen:** Die App zeigt, wie viele Karten jeder bekommt: 30 bei 2 bis 4 Spielern, 20 bei 5 oder 6.
 
 Der Spielstand liegt nur im Browser des Handys, das mitschreibt. Ein Abgleich zwischen mehreren
 Handys ist noch nicht eingebaut. Der Ansatzpunkt dafür ist `IGameStorage` in `Spiel/GameService.cs`.

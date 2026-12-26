@@ -28,8 +28,9 @@
             <div class="fixed inset-0" @onclick="() => _menuOpen = false"></div>
             <ul class="menu menu-lg absolute top-full right-2 mt-2 max-h-[calc(100dvh-6rem)] w-72 flex-nowrap overflow-y-auto rounded-box bg-base-300 text-base-content shadow-xl">
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Players)">Spieler und Kartengeber</button></li>
-                <li><button type="button" class="py-3" @onclick="() => Show(View.Phases)">Alle Phasen</button></li>
+                <li><button type="button" class="py-3" @onclick="() => Show(View.Rules)">@(Current.IsSkipBo ? "Karten und Punkte" : "Alle Phasen")</button></li>
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Restart)">Neues Spiel</button></li>
+                <li><button type="button" class="py-3" @onclick="SwitchKind">Zu @OtherKind.DisplayName() wechseln</button></li>
                 <DisplaySwitches />
                 @if (TipJar.Url is not "")
                 {
@@ -54,9 +55,9 @@
         </div>
         <h1 class="p10-numeral text-5xl break-words">@string.Join(" und ", winners.Select(p => p.Name)) @(winners.Count == 1 ? "gewinnt" : "gewinnen")!</h1>
         <p class="mt-2 text-lg opacity-90">
-            Phase 10 geschafft mit @Current.TotalPoints(winners[0].Id) Punkten nach @Current.Rounds.Count Runden.
+            @(Current.IsSkipBo ? "Ziel erreicht" : "Phase 10 geschafft") mit @Current.TotalPoints(winners[0].Id) Punkten nach @Current.Rounds.Count Runden.
         </p>
-        @if (winners.Count > 1)
+        @if (winners.Count > 1 && !Current.IsSkipBo)
         {
             <p class="mt-1 opacity-90">Bei Gleichstand spielt ihr nach den Regeln Phase 10 noch einmal gegeneinander.</p>
         }
@@ -68,10 +69,14 @@
     {
         var entry = Current.IsFinished ? null : Current.GetEntry(Current.CurrentRound, player.Id);
         var phase = PhaseRules.Get(Current.PhaseInRound(player.Id, Current.CurrentRound));
+        var points = Current.TotalPoints(player.Id);
         <li @key="player.Id">
             <button type="button" class="p10-row @(player.Active ? "" : "opacity-50") @(IsEditingBeside && _edit.PlayerId == player.Id ? "p10-row-editing" : "")" disabled="@(Current.IsFinished || !player.Active)"
                     @onclick="() => Edit(Current.CurrentRound, player.Id)">
-                <PlayingCard Value="phase.Number" Color="(phase.Number - 1) % 4" Class="text-4xl" />
+                @if (!Current.IsSkipBo)
+                {
+                    <PlayingCard Value="phase.Number" Color="(phase.Number - 1) % 4" Class="text-4xl" />
+                }
                 <span class="min-w-0 flex-1 text-left">
                     <span class="flex items-center gap-2">
                         <span class="truncate text-xl font-bold">@player.Name</span>
@@ -88,11 +93,21 @@
                             <span class="badge badge-sm shrink-0">fängt an</span>
                         }
                     </span>
-                    <span class="mb-1.5 block text-sm leading-snug opacity-90">@phase.Description</span>
-                    <PhaseTrack Completed="Current.CompletedPhases(player.Id)" />
+                    @if (Current.IsSkipBo)
+                    {
+                        <span class="mb-1.5 block text-sm leading-snug opacity-90">
+                            @(points >= SkipBoRules.TargetPoints ? "Ziel erreicht" : $"Noch {SkipBoRules.TargetPoints - points} Punkte bis zum Ziel")
+                        </span>
+                        <span class="p10-progress" aria-hidden="true"><span style="width: @(Math.Min(100, points * 100 / SkipBoRules.TargetPoints))%"></span></span>
+                    }
+                    else
+                    {
+                        <span class="mb-1.5 block text-sm leading-snug opacity-90">@phase.Description</span>
+                        <PhaseTrack Completed="Current.CompletedPhases(player.Id)" />
+                    }
                 </span>
                 <span class="shrink-0 text-right">
-                    <span class="p10-numeral block text-4xl leading-none tablet:text-5xl">@Current.TotalPoints(player.Id)</span>
+                    <span class="p10-numeral block text-4xl leading-none tablet:text-5xl">@points</span>
                     @if (entry is not null)
                     {
                         <span class="mt-1 block text-sm font-semibold @(entry.PhaseDone ? "text-success" : "")">+@entry.Points @(entry.PhaseDone ? "✓" : "✗")</span>
@@ -110,6 +125,10 @@
         </li>
     }
 </ul>
+@if (Current.IsSkipBo && !Current.IsFinished)
+{
+    <p class="px-4 text-center text-sm opacity-90">@Current.Dealer!.Name gibt jedem @SkipBoRules.StockSize(Current.PlayersInRound(Current.CurrentRound).Count) Karten.</p>
+}
 </div>
 
 <div class="p10-column @(IsEditingBeside ? "tablet:scroll-pb-24 tablet:bg-base-100 tablet:pb-0" : "p10-column-rounds tablet:bg-base-300/50")">
@@ -165,7 +184,10 @@
     case View.Entry when !IsEditingBeside:
         <Modal @key="_edit" Title="@EditTitle" OnClose="Close">@EntryFields</Modal>
         break;
-    case View.Phases:
+    case View.Rules when Current.IsSkipBo:
+        <SkipBoDialog OnClose="Close" />
+        break;
+    case View.Rules:
         <PhasesDialog OnClose="Close" />
         break;
     case View.Players:
@@ -183,7 +205,7 @@
 }
 
 @code {
-    private enum View { None, Entry, Players, Phases, Restart }
+    private enum View { None, Entry, Players, Rules, Restart }
 
     private View _view;
     private bool _menuOpen;
@@ -192,10 +214,13 @@
     /// <summary>Am Tablet ist neben der Spielerliste Platz für die Eingabe, sie verdeckt dort nichts.</summary>
     private bool IsEditingBeside => _view == View.Entry && Screen.IsTablet;
 
-    private string EditTitle => $"{Current.FindPlayer(_edit.PlayerId)!.Name}, Runde {_edit.Round + 1}";
+    private GameKind OtherKind => Current.IsSkipBo ? GameKind.Phase10 : GameKind.SkipBo;
 
-    private RenderFragment EntryFields =>
-        @<EntryForm @key="_edit" Round="_edit.Round" PlayerId="_edit.PlayerId" OnSaved="Saved" OnCleared="Close" />;
+    private string EditTitle => Current.IsSkipBo ? $"Runde {_edit.Round + 1}" : $"{Current.FindPlayer(_edit.PlayerId)!.Name}, Runde {_edit.Round + 1}";
+
+    private RenderFragment EntryFields => Current.IsSkipBo
+        ? @<SkipBoForm @key="_edit" Round="_edit.Round" OnSaved="Saved" />
+        : @<EntryForm @key="_edit" Round="_edit.Round" PlayerId="_edit.PlayerId" OnSaved="Saved" OnCleared="Close" />;
 
     private int RoundNumber => Current.CurrentRound + 1;
 
@@ -242,6 +267,13 @@
 
     private void EditNextMissing()
     {
+        if (Current.IsSkipBo)
+        {
+            // Dort wird die ganze Runde auf einmal eingetragen.
+            Edit(Current.CurrentRound, Guid.Empty);
+            return;
+        }
+
         if (Current.MissingPlayers() is [var next, ..]) Edit(Current.CurrentRound, next.Id);
         else Close();
     }
@@ -249,7 +281,7 @@
     private void Saved(bool isNew)
     {
         // Beim Rundenende gleich zum nächsten Spieler, bei Korrekturen zurück zur Übersicht.
-        if (isNew && _edit.Round == Current.CurrentRound) EditNextMissing();
+        if (isNew && !Current.IsSkipBo && _edit.Round == Current.CurrentRound) EditNextMissing();
         else Close();
     }
 
@@ -259,6 +291,12 @@
     {
         Close();
         Games.Update(g => g.Restart());
+    }
+
+    private void SwitchKind()
+    {
+        Show(View.None);
+        Games.SwitchTo(OtherKind);
     }
 
     private void Close() => _view = View.None;

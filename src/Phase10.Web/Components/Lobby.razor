@@ -8,13 +8,24 @@
         <PlayingCard Value="7" Color="2" />
         <PlayingCard Value="10" Color="3" />
     </div>
-    <h1 class="p10-numeral text-5xl">Phase 10 Zähler</h1>
-    <p class="mt-2 text-lg opacity-90">Wer spielt mit?</p>
+    <h1 class="p10-numeral text-5xl">@Current.Kind.DisplayName() Zähler</h1>
+    <div class="join mt-5 grid grid-cols-2" role="group" aria-label="Welches Spiel?">
+        @foreach (var kind in Enum.GetValues<GameKind>())
+        {
+            <button type="button" class="btn btn-lg join-item @(Current.Kind == kind ? "btn-primary" : "bg-base-300")" aria-pressed="@(Current.Kind == kind ? "true" : "false")"
+                    @onclick="() => _message = Games.SwitchTo(kind)">@kind.DisplayName()</button>
+        }
+    </div>
+    @if (_message is not null)
+    {
+        <p class="mt-2 text-error" role="alert">@_message</p>
+    }
+    <p class="mt-5 text-lg opacity-90">Wer spielt mit?</p>
 </header>
 
 <div class="mx-auto max-w-xl px-4 pb-6">
     <SeatEditor />
-    <button type="button" class="btn btn-ghost mt-4 -ml-4" @onclick="() => _showPhases = true">Alle Phasen und Kartenwerte</button>
+    <button type="button" class="btn btn-ghost mt-4 -ml-4" @onclick="() => _showRules = true">@(Current.IsSkipBo ? "Karten und Punkte" : "Alle Phasen und Kartenwerte")</button>
     <ul class="menu -ml-3 w-72 p-0">
         <DisplaySwitches />
     </ul>
@@ -22,9 +33,15 @@
 </div>
 
 <div class="p10-bottom-bar">
-    @if (Current.Players.Count >= Game.MinPlayers)
+    @if (Current.Players.Count > Current.MaxPlayers)
     {
-        <p class="mb-2 text-center">@Current.Dealer!.Name gibt, @Current.Starter!.Name fängt an.</p>
+        <p class="py-3 text-center">@Current.Kind.DisplayName() geht nur mit höchstens @Current.MaxPlayers Spielern.</p>
+    }
+    else if (Current.Players.Count >= Game.MinPlayers)
+    {
+        <p class="mb-2 text-center">
+            @Current.Dealer!.Name gibt@(Current.IsSkipBo ? $" jedem {SkipBoRules.StockSize(Current.Players.Count)} Karten" : ""), @Current.Starter!.Name fängt an.
+        </p>
         <button type="button" class="btn btn-primary btn-lg btn-block tablet:mx-auto tablet:flex tablet:max-w-xl" @onclick="() => Games.Update(g => g.Start())">Spiel starten</button>
     }
     else
@@ -33,11 +50,16 @@
     }
 </div>
 
-@if (_showPhases)
+@if (_showRules && Current.IsSkipBo)
 {
-    <PhasesDialog OnClose="() => _showPhases = false" />
+    <SkipBoDialog OnClose="() => _showRules = false" />
+}
+else if (_showRules)
+{
+    <PhasesDialog OnClose="() => _showRules = false" />
 }
 
 @code {
-    private bool _showPhases;
+    private bool _showRules;
+    private string? _message;
 }

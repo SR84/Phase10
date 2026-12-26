@@ -1,0 +1,94 @@
+@* Eingabe einer ganzen Skip-Bo-Runde: Sieger antippen, Restkarten der anderen eintragen. *@
+@inject GameService Games
+
+<form @onsubmit="Save">
+    <p id="skipbo-winner" class="mb-2 font-semibold">Wer hat seinen Stapel leer?</p>
+    <div class="grid grid-cols-2 gap-2" role="group" aria-labelledby="skipbo-winner">
+        @foreach (var player in _players)
+        {
+            <button type="button" class="btn h-14 min-w-0 text-lg tablet:h-12 tablet:text-base @(_winner == player.Id ? "btn-success" : "")"
+                    aria-pressed="@(_winner == player.Id ? "true" : "false")" @onclick="() => _winner = player.Id">
+                <span class="truncate">@player.Name</span>
+            </button>
+        }
+    </div>
+
+    @if (_winner is not null)
+    {
+        <p class="mt-6 font-semibold tablet:mt-4">Restkarten im Stapel</p>
+        <p class="mb-2 text-sm opacity-80">Ohne Handkarten und Ablagestapel.</p>
+        <ul class="flex flex-col gap-2">
+            @foreach (var player in Others)
+            {
+                <li @key="player.Id" class="flex items-center justify-between gap-3">
+                    <label for="cards-@player.Id" class="min-w-0 flex-1 truncate text-lg">@player.Name</label>
+                    <input id="cards-@player.Id" class="p10-numeral input h-14 w-24 text-center text-3xl tablet:h-12" type="text" inputmode="numeric"
+                           autocomplete="off" placeholder="?" maxlength="2" value="@Cards(player)" @oninput="e => OnTyped(player, e)" />
+                </li>
+            }
+        </ul>
+    }
+
+    @if (_message is not null)
+    {
+        <p class="mt-3 text-error" role="alert">@_message</p>
+    }
+
+    @* Am Tablet klebt der Knopf unten in der Spalte, damit er nie aus dem Bild rutscht. *@
+    <div class="mt-5 tablet:sticky tablet:bottom-0 tablet:-mx-4 tablet:mt-1 tablet:bg-base-100 tablet:px-4 tablet:py-2">
+        @if (CardsLeft is { } cards)
+        {
+            <p class="mb-2 text-center">@SkipBoRules.PointsForWin + @cards × @SkipBoRules.PointsPerCard = @SkipBoRules.WinnerPoints(cards) Punkte</p>
+        }
+        <button class="btn btn-primary btn-lg btn-block disabled:text-base-content/80" disabled="@(CardsLeft is null)">@SaveLabel</button>
+    </div>
+</form>
+
+@code {
+    private readonly Dictionary<Guid, int> _cards = [];
+    private IReadOnlyList<Player> _players = [];
+    private Guid? _winner;
+    private bool _isNew;
+    private string? _message;
+
+    [Parameter, EditorRequired] public int Round { get; set; }
+
+    /// <summary>Nach dem Speichern. True, wenn die Runde neu war und nicht nur korrigiert wurde.</summary>
+    [Parameter, EditorRequired] public EventCallback<bool> OnSaved { get; set; }
+
+    private IEnumerable<Player> Others => _players.Where(p => p.Id != _winner);
+
+    /// <summary>Restkarten aller Verlierer, null solange etwas fehlt.</summary>
+    private int? CardsLeft => _winner is not null && Others.All(p => _cards.ContainsKey(p.Id)) ? Others.Sum(p => _cards[p.Id]) : null;
+
+    private string SaveLabel => _winner is null ? "Wer hat gewonnen?" : CardsLeft is null ? "Restkarten fehlen noch" : "Runde eintragen";
+
+    protected override void OnInitialized()
+    {
+        var game = Games.Current;
+        _players = game.PlayersInRound(Round);
+        _isNew = !game.Rounds[Round].Closed;
+        foreach (var player in _players)
+        {
+            if (game.GetEntry(Round, player.Id) is not { } entry) continue;
+            if (entry.CardsLeft == 0) _winner = player.Id;
+            else _cards[player.Id] = entry.CardsLeft;
+        }
+    }
+
+    private int? Cards(Player player) => _cards.TryGetValue(player.Id, out var cards) ? cards : null;
+
+    private void OnTyped(Player player, ChangeEventArgs e)
+    {
+        _message = null;
+        if (int.TryParse(e.Value?.ToString(), out var cards)) _cards[player.Id] = cards;
+        else _cards.Remove(player.Id);
+    }
+
+    private async Task Save()
+    {
+        if (_winner is not { } winner || CardsLeft is null) return;
+        _message = Games.Update(g => g.SetSkipBoRound(Round, winner, _cards));
+        if (_message is null) await OnSaved.InvokeAsync(_isNew);
+    }
+}

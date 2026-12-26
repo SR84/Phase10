@@ -4,43 +4,39 @@ using Microsoft.JSInterop;
 
 namespace Phase10.Web.Spiel;
 
-/// <summary>Ablage für den Spielstand. Ein Abgleich zwischen mehreren Handys kann später hier ansetzen.</summary>
+/// <summary>Ablage für die Spielstände. Ein Abgleich zwischen mehreren Handys kann später hier ansetzen.</summary>
 public interface IGameStorage
 {
-    string? Load();
-    void Save(string json);
+    string? Load(string name);
+    void Save(string name, string value);
 }
 
 /// <summary>Speichert im Browser des Handys, funktioniert also auch ohne Netz.</summary>
 public class BrowserGameStorage(IJSRuntime js) : IGameStorage
 {
-    private const string Key = "phase10:spiel";
+    private const string Prefix = "phase10:";
     private readonly IJSInProcessRuntime _js = (IJSInProcessRuntime)js;
 
-    public string? Load() => _js.Invoke<string?>("localStorage.getItem", Key);
-    public void Save(string json) => _js.InvokeVoid("localStorage.setItem", Key, json);
+    public string? Load(string name) => _js.Invoke<string?>("localStorage.getItem", Prefix + name);
+    public void Save(string name, string value) => _js.InvokeVoid("localStorage.setItem", Prefix + name, value);
 }
 
-/// <summary>Hält das aktuelle Spiel und sichert jede Änderung sofort.</summary>
+/// <summary>Hält das aktuelle Spiel und sichert jede Änderung sofort. Jede Spielart hat ihren eigenen Spielstand.</summary>
 public class GameService
 {
+    private const string ActiveKind = "spielart";
+
     private readonly IGameStorage _storage;
+    private readonly ILogger<GameService> _logger;
 
     public GameService(IGameStorage storage, ILogger<GameService> logger)
     {
         _storage = storage;
-        try
-        {
-            if (storage.Load() is { Length: > 0 } json)
-                Current = JsonSerializer.Deserialize(json, GameJson.Default.Game) ?? Game.Empty;
-        }
-        catch (JsonException ex)
-        {
-            logger.LogError(ex, "Der gespeicherte Spielstand ist nicht lesbar.");
-        }
+        _logger = logger;
+        Current = Load(storage.Load(ActiveKind) == nameof(GameKind.SkipBo) ? GameKind.SkipBo : GameKind.Phase10);
     }
 
-    public Game Current { get; private set; } = Game.Empty;
+    public Game Current { get; private set; }
 
     public event Action? Changed;
 
@@ -50,7 +46,7 @@ public class GameService
         try
         {
             var next = change(Current);
-            _storage.Save(JsonSerializer.Serialize(next, GameJson.Default.Game));
+            Save(next);
             Current = next;
         }
         catch (GameRuleException ex)
@@ -65,6 +61,39 @@ public class GameService
         Changed?.Invoke();
         return null;
     }
+
+    /// <summary>
+    /// Wechselt die Spielart. Das bisherige Spiel bleibt liegen und geht beim Zurückwechseln weiter.
+    /// Läuft in der anderen Spielart noch nichts, kommen die Spieler mit.
+    /// </summary>
+    public string? SwitchTo(GameKind kind) =>
+        kind == Current.Kind ? null : Update(current =>
+        {
+            var other = Load(kind);
+            if (!other.IsStarted && !current.Players.IsEmpty) other = current.Restart() with { Kind = kind };
+            _storage.Save(ActiveKind, kind.ToString());
+            return other;
+        });
+
+    private void Save(Game game) => _storage.Save(NameOf(game.Kind), JsonSerializer.Serialize(game, GameJson.Default.Game));
+
+    private Game Load(GameKind kind)
+    {
+        try
+        {
+            if (_storage.Load(NameOf(kind)) is { Length: > 0 } json && JsonSerializer.Deserialize(json, GameJson.Default.Game) is { } game)
+                return game with { Kind = kind };
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogError(ex, "Der gespeicherte Spielstand ist nicht lesbar.");
+        }
+
+        return Game.Empty with { Kind = kind };
+    }
+
+    // "spiel" heißt so, weil es anfangs nur Phase 10 gab.
+    private static string NameOf(GameKind kind) => kind == GameKind.SkipBo ? "skipbo" : "spiel";
 }
 
 // Generierter Code statt Reflection, damit das Kürzen beim Veröffentlichen nichts Nötiges entfernt.

@@ -16,11 +16,15 @@
                         var entry = Current.GetEntry(round, player.Id);
                         var phase = Current.PhaseInRound(player.Id, round);
                         <button type="button" class="min-w-0 rounded-field bg-base-100 px-2 py-1.5 text-left active:bg-base-300"
-                                aria-label="@Describe(player, round, phase, entry)"
+                                aria-label="@Describe(player, round, phase, entry)" disabled="@(Current.IsSkipBo && entry is null)"
                                 @onclick="() => OnEdit.InvokeAsync((round, player.Id))">
                             <span class="block truncate text-sm">@player.Name</span>
                             <span class="p10-numeral block text-2xl">@(entry?.Points.ToString() ?? "–")</span>
-                            @if (entry is not null)
+                            @if (Current.IsSkipBo && entry is not null)
+                            {
+                                <span class="block truncate text-xs @(entry.CardsLeft == 0 ? "text-success" : "opacity-80")">@SkipBoResult(entry)</span>
+                            }
+                            else if (entry is not null)
                             {
                                 <span class="block text-xs @(entry.PhaseDone ? "text-success" : "opacity-80")">
                                     Phase @phase @(entry.PhaseDone ? "✓" : "✗")
@@ -37,8 +41,16 @@
 @code {
     [Parameter, EditorRequired] public EventCallback<(int Round, Guid PlayerId)> OnEdit { get; set; }
 
-    private static string Describe(Player player, int round, int phase, ScoreEntry? entry) =>
+    private static string SkipBoResult(ScoreEntry entry) => entry.CardsLeft switch
+    {
+        0 => "gewonnen",
+        1 => "1 Karte übrig",
+        var cards => $"{cards} Karten übrig",
+    };
+
+    private string Describe(Player player, int round, int phase, ScoreEntry? entry) =>
         entry is null
             ? $"{player.Name}, Runde {round + 1}, kein Eintrag"
+            : Current.IsSkipBo ? $"{player.Name}, Runde {round + 1}, {entry.Points} Punkte, {SkipBoResult(entry)}"
             : $"{player.Name}, Runde {round + 1}, {entry.Points} Punkte, Phase {phase} {(entry.PhaseDone ? "geschafft" : "nicht geschafft")}";
 }
