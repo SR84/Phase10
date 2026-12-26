@@ -1,0 +1,15 @@
+@* Kartenfächer als Schmuck, in den Kartenfarben des Spiels. *@
+<div class="p10-fan text-6xl @Class">
+    @foreach (var card in Kind == GameKind.SkipBo ? SkipBo : Phase10)
+    {
+        <PlayingCard Value="card.Value" Color="card.Color" />
+    }
+</div>
+
+@code {
+    private static readonly ExampleCard[] Phase10 = [new(1, 0), new(4, 1), new(7, 2), new(10, 3)];
+    private static readonly ExampleCard[] SkipBo = [new(1, 1), new(4, 1), new(8, 2), new(12, 0)];
+
+    [Parameter, EditorRequired] public GameKind Kind { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

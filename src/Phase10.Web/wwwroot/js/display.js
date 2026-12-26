@@ -1,4 +1,4 @@
-// Anzeige-Einstellungen dieses Geräts. Läuft im <head> vor dem ersten Bild, damit OLED nicht kurz blau aufblitzt.
+// Anzeige-Einstellungen dieses Geräts. Läuft im <head> vor dem ersten Bild, damit nicht kurz die falschen Farben aufblitzen.
 window.phase10Display = (() => {
     const isOn = name => localStorage.getItem(`phase10:${name}`) === '1';
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -10,9 +10,12 @@ window.phase10Display = (() => {
 
     const notify = () => watcher?.invokeMethodAsync('OnDisplayChanged');
 
-    function applyOled() {
-        document.documentElement.dataset.theme = isOn('oled') ? 'phase10-oled' : 'phase10';
-        document.querySelector('meta[name="theme-color"]').content = isOn('oled') ? '#000000' : '#0e1f61';
+    function applyTheme() {
+        const oled = isOn('oled');
+        const skipBo = localStorage.getItem('phase10:spielart') === 'SkipBo';
+        document.documentElement.dataset.theme = oled ? 'phase10-oled' : 'phase10';
+        document.documentElement.dataset.game = skipBo ? 'skipbo' : 'phase10';
+        document.querySelector('meta[name="theme-color"]').content = oled ? '#000000' : skipBo ? '#08311a' : '#0e1f61';
     }
 
     // Der Browser hebt die Sperre auf, sobald die App im Hintergrund ist, und verweigert sie z. B. im Energiesparmodus.
@@ -37,7 +40,7 @@ window.phase10Display = (() => {
     // Nacheinander, damit schnelles Umschalten keine zweite Sperre übrig lässt.
     const queueAwake = () => queue = queue.then(syncAwake);
 
-    applyOled();
+    applyTheme();
     if (navigator.wakeLock) {
         queueAwake();
         document.addEventListener('visibilitychange', queueAwake);
@@ -47,6 +50,9 @@ window.phase10Display = (() => {
     document.addEventListener('fullscreenchange', notify);
 
     return {
+        // Nach einem Wechsel der Spielart.
+        applyTheme,
+
         state: () => ({
             oled: isOn('oled'),
             awake: isOn('awake'),
@@ -59,7 +65,7 @@ window.phase10Display = (() => {
         set(name, on) {
             if (on) localStorage.setItem(`phase10:${name}`, '1');
             else localStorage.removeItem(`phase10:${name}`);
-            if (name === 'oled') applyOled();
+            if (name === 'oled') applyTheme();
             else queueAwake();
         },
 

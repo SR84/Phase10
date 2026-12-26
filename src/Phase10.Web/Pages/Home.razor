@@ -1,5 +1,6 @@
 @page "/"
 @inherits GameComponent
+@inject IJSRuntime Js
 
 <PageTitle>@Current.Kind.DisplayName() Zähler</PageTitle>
 
@@ -10,4 +11,21 @@
 else
 {
     <Lobby />
+}
+
+@code {
+    private GameKind _shown;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _shown = Current.Kind;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_shown == Current.Kind) return;
+        _shown = Current.Kind;
+        ((IJSInProcessRuntime)Js).InvokeVoid("phase10Display.applyTheme");
+    }
 }

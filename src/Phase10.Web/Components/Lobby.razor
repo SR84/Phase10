@@ -2,12 +2,7 @@
 
 <div class="p10-scroll">
 <header class="mx-auto max-w-xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-6">
-    <div class="p10-fan mb-5 pl-4 text-6xl">
-        <PlayingCard Value="1" Color="0" />
-        <PlayingCard Value="4" Color="1" />
-        <PlayingCard Value="7" Color="2" />
-        <PlayingCard Value="10" Color="3" />
-    </div>
+    <CardFan Kind="Current.Kind" Class="mb-5 pl-4" />
     <h1 class="p10-numeral text-5xl">@Current.Kind.DisplayName() Zähler</h1>
     <div class="join mt-5 grid grid-cols-2" role="group" aria-label="Welches Spiel?">
         @foreach (var kind in Enum.GetValues<GameKind>())

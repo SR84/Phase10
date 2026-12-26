@@ -21,6 +21,7 @@ Die Spielart wählt man vor Spielbeginn oder im Menü. Jede hat ihren eigenen Sp
 
 - **Runde eintragen:** Sieger antippen, bei den anderen die Restkarten im Spielerstapel eingeben.
 - **Punkte:** Der Sieger bekommt 25 Punkte und 5 für jede Restkarte der anderen. Wer zuerst 500 hat, gewinnt.
+- **Aussehen:** Grün mit oranger Schrift, Phase 10 bleibt blau und gelb.
 - **Austeilen:** Die App zeigt, wie viele Karten jeder bekommt: 30 bei 2 bis 4 Spielern, 20 bei 5 oder 6.
 
 Der Spielstand liegt nur im Browser des Handys, das mitschreibt. Ein Abgleich zwischen mehreren

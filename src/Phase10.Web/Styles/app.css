@@ -55,6 +55,29 @@
   --font-numeral: "Avenir Next Condensed", "sans-serif-condensed", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
 }
 
+/* Skip-Bo: grüne Flächen, orange Schrift. */
+[data-game="skipbo"] {
+  --color-base-100: #14592f;
+  --color-base-200: #0d4423;
+  --color-base-300: #08311a;
+  --color-primary: #ffa733;
+  --color-primary-content: #231200;
+  --color-neutral: #08311a;
+  --color-success: #d3f571;
+  --color-success-content: #1c2600;
+  --color-error: #ffc2c2;
+
+  .p10-numeral { color: var(--color-primary); }
+
+  .p10-dealer-bar {
+    background: var(--color-base-300);
+    color: var(--color-primary);
+  }
+
+  .p10-dealer:focus-visible,
+  .p10-menu-button:focus-visible { outline-color: #fff; }
+}
+
 /* OLED-Variante: echtes Schwarz, dort sind die Pixel aus. Große gelbe Flächen werden zu Linien und
    Schrift, weil Kopfleiste und Hauptknopf stundenlang an derselben Stelle leuchten. */
 [data-theme="phase10-oled"] {
@@ -98,6 +121,14 @@
     background: #000;
     color: var(--color-primary);
   }
+}
+
+[data-theme="phase10-oled"][data-game="skipbo"] {
+  --color-base-100: #07170d;
+  --color-base-200: #164329;
+  --color-base-300: #0d2a19;
+  --color-neutral: #0d2a19;
+  --p10-line: #28603d;
 }
 
 @layer base {

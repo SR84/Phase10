@@ -47,12 +47,7 @@
 {
     var winners = Current.Winners();
     <header class="px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-6 text-center">
-        <div class="p10-fan mx-auto mb-5 justify-center text-6xl">
-            <PlayingCard Value="1" Color="0" />
-            <PlayingCard Value="4" Color="1" />
-            <PlayingCard Value="7" Color="2" />
-            <PlayingCard Value="10" Color="3" />
-        </div>
+        <CardFan Kind="Current.Kind" Class="mx-auto mb-5 justify-center" />
         <h1 class="p10-numeral text-5xl break-words">@string.Join(" und ", winners.Select(p => p.Name)) @(winners.Count == 1 ? "gewinnt" : "gewinnen")!</h1>
         <p class="mt-2 text-lg opacity-90">
             @(Current.IsSkipBo ? "Ziel erreicht" : "Phase 10 geschafft") mit @Current.TotalPoints(winners[0].Id) Punkten nach @Current.Rounds.Count Runden.
