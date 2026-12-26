@@ -1,0 +1,14 @@
+@* Ein Stern je gewonnener Runde, der Rest als Umriss. *@
+<span class="flex gap-1 @Class" role="img" aria-label="@Wins von @GameKinds.WinsNeeded Siegen">
+    @for (var i = 0; i < GameKinds.WinsNeeded; i++)
+    {
+        <svg viewBox="0 0 24 24" class="p10-star @(i < Wins ? "p10-star-won" : "")" aria-hidden="true">
+            <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z" />
+        </svg>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public int Wins { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

@@ -86,5 +86,27 @@ public class GameServiceTests
         Assert.Equal(45, reopened.Current.TotalPoints(anna));
         reopened.SwitchTo(GameKind.SkipBo);
         Assert.True(reopened.Current.IsStarted);
+        reopened.SwitchTo(GameKind.Uno);
+        Assert.False(reopened.Current.IsStarted);
+        Assert.Equal(GameKind.Uno, Open(storage).Current.Kind);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(3, true)]
+    public void Skip_Bo_Stand_mit_Punkten_wird_zu_Siegen(int wins, bool finished)
+    {
+        const string id = "11111111-1111-1111-1111-111111111111", other = "22222222-2222-2222-2222-222222222222";
+        var won = $$$"""{"DealerId":"{{{id}}}","Entries":{"{{{id}}}":{"PhaseDone":false,"Points":75,"CardsLeft":0},"{{{other}}}":{"PhaseDone":false,"Points":0,"CardsLeft":10}},"Closed":true},""";
+        var json = $$$"""
+            {"Players":[{"Id":"{{{id}}}","Name":"Sebastian","Active":true},{"Id":"{{{other}}}","Name":"Patty","Active":true}],
+             "Rounds":[{{{string.Concat(Enumerable.Repeat(won, wins))}}}{"DealerId":"{{{other}}}","Entries":{},"Closed":false}],"FirstDealerId":null,"Kind":"SkipBo"}
+            """;
+
+        var game = Open(new MemoryStorage { Values = { ["skipbo"] = json, ["spielart"] = "SkipBo" } }).Current;
+
+        Assert.Equal(finished, game.IsFinished);
+        Assert.Equal(Math.Min(2, wins), game.Wins(Guid.Parse(id)));
+        Assert.Equal(0, game.Wins(Guid.Parse(other)));
     }
 }

@@ -33,7 +33,7 @@ public class GameService
     {
         _storage = storage;
         _logger = logger;
-        Current = Load(storage.Load(ActiveKind) == nameof(GameKind.SkipBo) ? GameKind.SkipBo : GameKind.Phase10);
+        Current = Load(Enum.TryParse<GameKind>(storage.Load(ActiveKind), out var kind) ? kind : GameKind.Phase10);
     }
 
     public Game Current { get; private set; }
@@ -82,7 +82,10 @@ public class GameService
         try
         {
             if (_storage.Load(NameOf(kind)) is { Length: > 0 } json && JsonSerializer.Deserialize(json, GameJson.Default.Game) is { } game)
-                return game with { Kind = kind };
+            {
+                game = game with { Kind = kind };
+                return game.CountsWins ? game.Normalize() : game;
+            }
         }
         catch (JsonException ex)
         {
@@ -93,7 +96,7 @@ public class GameService
     }
 
     // "spiel" heißt so, weil es anfangs nur Phase 10 gab.
-    private static string NameOf(GameKind kind) => kind == GameKind.SkipBo ? "skipbo" : "spiel";
+    private static string NameOf(GameKind kind) => kind == GameKind.Phase10 ? "spiel" : kind.ToString().ToLowerInvariant();
 }
 
 // Generierter Code statt Reflection, damit das Kürzen beim Veröffentlichen nichts Nötiges entfernt.

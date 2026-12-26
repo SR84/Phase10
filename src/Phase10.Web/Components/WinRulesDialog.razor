@@ -1,0 +1,38 @@
+<Modal Title="Kurzregeln" OnClose="OnClose">
+    <h3 class="mb-1 text-xl font-bold">Austeilen</h3>
+    @switch (Kind)
+    {
+        case GameKind.SkipBo:
+            <table class="table">
+                <tbody>
+                    <tr><td>2 bis 4 Spieler</td><td class="text-right font-semibold">je @Kind.CardsToDeal(4) Karten</td></tr>
+                    <tr><td>5 oder 6 Spieler</td><td class="text-right font-semibold">je @Kind.CardsToDeal(5) Karten</td></tr>
+                </tbody>
+            </table>
+            <p class="mt-2">Sie kommen verdeckt auf den Spielerstapel, die oberste wird aufgedeckt. Die 5 Handkarten zieht jeder selbst, wenn er an der Reihe ist.</p>
+            <p class="mt-2">Für kürzere Runden nehmt ihr einfach kleinere Stapel.</p>
+            break;
+        case GameKind.Uno:
+            <p>Jeder bekommt @Kind.CardsToDeal(2) Karten. Die oberste Karte vom Rest wird aufgedeckt und beginnt den Ablagestapel.</p>
+            break;
+        case GameKind.MonopolyDeal:
+            <p>Jeder bekommt @Kind.CardsToDeal(2) Karten. Wer an der Reihe ist, zieht 2 Karten und spielt bis zu 3 aus.</p>
+            break;
+    }
+
+    <h3 class="mt-6 mb-1 text-xl font-bold">Runde gewinnen</h3>
+    <p>@(Kind switch
+    {
+        GameKind.SkipBo => "Wer seinen Spielerstapel zuerst leer hat.",
+        GameKind.Uno => "Wer zuerst alle Handkarten los ist.",
+        _ => "Wer zuerst drei volle Straßen in verschiedenen Farben vor sich liegen hat.",
+    })</p>
+
+    <h3 class="mt-6 mb-1 text-xl font-bold">Spiel gewinnen</h3>
+    <p>Für jede gewonnene Runde gibt es einen Stern. Wer zuerst @GameKinds.WinsNeeded Sterne hat, gewinnt.</p>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public GameKind Kind { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+}

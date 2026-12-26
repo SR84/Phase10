@@ -4,12 +4,8 @@
 <header class="mx-auto max-w-xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-6">
     <CardFan Kind="Current.Kind" Class="mb-5 pl-4" />
     <h1 class="p10-numeral text-5xl">@Current.Kind.DisplayName() Zähler</h1>
-    <div class="join mt-5 grid grid-cols-2" role="group" aria-label="Welches Spiel?">
-        @foreach (var kind in Enum.GetValues<GameKind>())
-        {
-            <button type="button" class="btn btn-lg join-item @(Current.Kind == kind ? "btn-primary" : "bg-base-300")" aria-pressed="@(Current.Kind == kind ? "true" : "false")"
-                    @onclick="() => _message = Games.SwitchTo(kind)">@kind.DisplayName()</button>
-        }
+    <div class="mt-5">
+        <KindPicker Selected="Current.Kind" OnChosen="kind => _message = Games.SwitchTo(kind)" />
     </div>
     @if (_message is not null)
     {
@@ -20,7 +16,7 @@
 
 <div class="mx-auto max-w-xl px-4 pb-6">
     <SeatEditor />
-    <button type="button" class="btn btn-ghost mt-4 -ml-4" @onclick="() => _showRules = true">@(Current.IsSkipBo ? "Karten und Punkte" : "Alle Phasen und Kartenwerte")</button>
+    <button type="button" class="btn btn-ghost mt-4 -ml-4" @onclick="() => _showRules = true">@(Current.CountsWins ? "Kurzregeln" : "Alle Phasen und Kartenwerte")</button>
     <ul class="menu -ml-3 w-72 p-0">
         <DisplaySwitches />
     </ul>
@@ -35,7 +31,7 @@
     else if (Current.Players.Count >= Game.MinPlayers)
     {
         <p class="mb-2 text-center">
-            @Current.Dealer!.Name gibt@(Current.IsSkipBo ? $" jedem {SkipBoRules.StockSize(Current.Players.Count)} Karten" : ""), @Current.Starter!.Name fängt an.
+            @Current.Dealer!.Name gibt@(Current.CountsWins ? $" jedem {Current.Kind.CardsToDeal(Current.Players.Count)} Karten" : ""), @Current.Starter!.Name fängt an.
         </p>
         <button type="button" class="btn btn-primary btn-lg btn-block tablet:mx-auto tablet:flex tablet:max-w-xl" @onclick="() => Games.Update(g => g.Start())">Spiel starten</button>
     }
@@ -45,9 +41,9 @@
     }
 </div>
 
-@if (_showRules && Current.IsSkipBo)
+@if (_showRules && Current.CountsWins)
 {
-    <SkipBoDialog OnClose="() => _showRules = false" />
+    <WinRulesDialog Kind="Current.Kind" OnClose="() => _showRules = false" />
 }
 else if (_showRules)
 {

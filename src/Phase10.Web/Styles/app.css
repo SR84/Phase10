@@ -66,7 +66,39 @@
   --color-success: #d3f571;
   --color-success-content: #1c2600;
   --color-error: #ffc2c2;
+}
 
+/* UNO: rote Flächen, gelbe Schrift. */
+[data-game="uno"] {
+  --color-base-100: #a3161f;
+  --color-base-200: #7f0f17;
+  --color-base-300: #5a0a10;
+  --color-primary: #ffd21f;
+  --color-primary-content: #2b1a00;
+  --color-secondary: #ffffff;
+  --color-secondary-content: #7f0f17;
+  --color-neutral: #5a0a10;
+  --color-success: #b8f28a;
+  --color-success-content: #14260a;
+  --color-error: #ffd9d9;
+}
+
+/* Monopoly Deal: Petrol mit weißer Schrift. */
+[data-game="monopolydeal"] {
+  --color-base-100: #115e69;
+  --color-base-200: #0b4a53;
+  --color-base-300: #06343a;
+  --color-primary: #ffffff;
+  --color-primary-content: #06343a;
+  --color-neutral: #06343a;
+  --color-success: #8ff0c4;
+  --color-success-content: #03281a;
+  --color-error: #ffc9c9;
+}
+
+[data-game="skipbo"],
+[data-game="uno"],
+[data-game="monopolydeal"] {
   .p10-numeral { color: var(--color-primary); }
 
   .p10-dealer-bar {
@@ -129,6 +161,22 @@
   --color-base-300: #0d2a19;
   --color-neutral: #0d2a19;
   --p10-line: #28603d;
+}
+
+[data-theme="phase10-oled"][data-game="uno"] {
+  --color-base-100: #1d0709;
+  --color-base-200: #5a1b21;
+  --color-base-300: #360e12;
+  --color-neutral: #360e12;
+  --p10-line: #7d2c34;
+}
+
+[data-theme="phase10-oled"][data-game="monopolydeal"] {
+  --color-base-100: #05171a;
+  --color-base-200: #1b4b53;
+  --color-base-300: #0d2c31;
+  --color-neutral: #0d2c31;
+  --p10-line: #2c6670;
 }
 
 @layer base {
@@ -265,21 +313,21 @@
     background: var(--card);
   }
 
-  /* Weg bis zum Ziel bei Skip-Bo. */
-  .p10-progress {
-    display: block;
-    overflow: hidden;
-    max-width: 16rem;
-    height: 0.6rem;
-    border-radius: 1rem;
-    background: rgb(255 255 255 / 0.2);
+  /* Rundensiege, Größe über die Schriftgröße. */
+  .p10-star {
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    opacity: 0.5;
   }
 
-  .p10-progress > span {
-    display: block;
-    height: 100%;
-    border-radius: 1rem;
-    background: var(--color-primary);
+  .p10-star-won {
+    fill: var(--color-primary);
+    stroke: var(--color-primary);
+    opacity: 1;
   }
 
   .p10-dealer-bar {

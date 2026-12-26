@@ -1,0 +1,12 @@
+<div class="grid grid-cols-2 gap-2" role="group" aria-label="Welches Spiel?">
+    @foreach (var kind in Enum.GetValues<GameKind>())
+    {
+        <button type="button" class="btn btn-lg px-2 whitespace-nowrap max-[22rem]:text-base @(kind == Selected ? "btn-primary" : "bg-base-300")" aria-pressed="@(kind == Selected ? "true" : "false")"
+                @onclick="() => OnChosen.InvokeAsync(kind)">@kind.DisplayName()</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameKind Selected { get; set; }
+    [Parameter, EditorRequired] public EventCallback<GameKind> OnChosen { get; set; }
+}

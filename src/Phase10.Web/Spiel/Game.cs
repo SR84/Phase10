@@ -7,14 +7,17 @@ namespace Phase10.Web.Spiel;
 public class GameRuleException(string message) : Exception(message);
 
 [JsonConverter(typeof(JsonStringEnumConverter<GameKind>))]
-public enum GameKind { Phase10, SkipBo }
+public enum GameKind { Phase10, SkipBo, Uno, MonopolyDeal }
 
 /// <param name="Active">False, wenn jemand ausgestiegen ist. Die Runde wartet dann nicht auf ihn.</param>
 public record Player(Guid Id, string Name, bool Active = true);
 
 /// <param name="PhaseDone">Nur Phase 10: ob die Phase ausgelegt wurde.</param>
-/// <param name="CardsLeft">Nur Skip-Bo: Restkarten im Spielerstapel, 0 = Rundensieger.</param>
-public record ScoreEntry(bool PhaseDone, int Points, int CardsLeft = 0);
+/// <param name="Points">
+/// Bei Spielen mit Rundensiegen hat nur der Sieger mehr als 0. Das passt auch zu alten Skip-Bo-Ständen,
+/// die noch echte Punkte enthalten.
+/// </param>
+public record ScoreEntry(bool PhaseDone, int Points);
 
 /// <param name="DealerId">Wer in dieser Runde die Karten gibt.</param>
 public record Round(Guid DealerId, ImmutableDictionary<Guid, ScoreEntry> Entries, bool Closed = false)
@@ -37,9 +40,9 @@ public record Game(ImmutableList<Player> Players, ImmutableList<Round> Rounds, G
 
     public static readonly Game Empty = new([], []);
 
-    public bool IsSkipBo => Kind == GameKind.SkipBo;
+    public bool CountsWins => Kind.CountsWins();
 
-    public int MaxPlayers => IsSkipBo ? SkipBoRules.MaxPlayers : 12;
+    public int MaxPlayers => Kind.MaxPlayers();
 
     public bool IsStarted => Rounds.Count > 0;
 
@@ -70,16 +73,37 @@ public record Game(ImmutableList<Player> Players, ImmutableList<Round> Rounds, G
     public int PhaseInRound(Guid playerId, int round) =>
         Math.Min(PhaseRules.PhaseCount, CompletedPhases(playerId, round) + 1);
 
+    /// <summary>Wer die Runde gewonnen hat, bei Spielen mit Rundensiegen.</summary>
+    public Player? RoundWinner(int round) => Players.Find(p => GetEntry(round, p.Id) is { Points: > 0 });
+
     /// <summary>
-    /// Platz nach den abgeschlossenen Runden. Phase 10: mehr Phasen zuerst, dann weniger Punkte. Skip-Bo: mehr Punkte.
+    /// Runden bis zur Entscheidung. Weniger als gespielt, wenn nach einer Korrektur schon früher
+    /// jemand genug Siege hatte. Was danach kam, zählt nicht mehr.
+    /// </summary>
+    public int RoundsToWin
+    {
+        get
+        {
+            for (var rounds = 1; rounds < Rounds.Count; rounds++)
+                if (Players.Any(p => EntriesOf(p.Id, rounds).Count(e => e.Points > 0) >= GameKinds.WinsNeeded)) return rounds;
+            return Rounds.Count;
+        }
+    }
+
+    /// <summary>Gewonnene Runden, nie mehr als nötig.</summary>
+    public int Wins(Guid playerId) => EntriesOf(playerId, RoundsToWin).Count(e => e.Points > 0);
+
+    /// <summary>
+    /// Platz nach den abgeschlossenen Runden. Phase 10: mehr Phasen zuerst, dann weniger Punkte. Sonst: mehr Siege.
     /// Die laufende Runde zählt nicht mit, solange noch Einträge fehlen.
     /// </summary>
     public int Place(Guid playerId)
     {
+        if (CountsWins) return 1 + Players.Count(p => Wins(p.Id) > Wins(playerId));
+
         var closed = Rounds.Count(r => r.Closed);
         var phases = CompletedPhases(playerId, closed);
         var points = TotalPoints(playerId, closed);
-        if (IsSkipBo) return 1 + Players.Count(p => TotalPoints(p.Id, closed) > points);
 
         return 1 + Players.Count(p =>
         {
@@ -89,14 +113,15 @@ public record Game(ImmutableList<Player> Players, ImmutableList<Round> Rounds, G
     }
 
     /// <summary>
-    /// Phase 10: wer die letzte Phase geschafft hat, mit den wenigsten Punkten. Skip-Bo: die meisten Punkte.
-    /// Mehrere nur bei Punktgleichheit.
+    /// Phase 10: wer die letzte Phase geschafft hat, mit den wenigsten Punkten. Mehrere nur bei Punktgleichheit.
+    /// Sonst: wer zuerst genug Runden gewonnen hat.
     /// </summary>
     public IReadOnlyList<Player> Winners()
     {
         if (!IsFinished) return [];
         var done = Players.Where(ReachedGoal).ToList();
-        var best = IsSkipBo ? done.Max(p => TotalPoints(p.Id)) : done.Min(p => TotalPoints(p.Id));
+        if (CountsWins) return done;
+        var best = done.Min(p => TotalPoints(p.Id));
         return [.. done.Where(p => TotalPoints(p.Id) == best)];
     }
 
@@ -195,27 +220,15 @@ public record Game(ImmutableList<Player> Players, ImmutableList<Round> Rounds, G
         return WithEntries(round, Rounds[round].Entries.SetItem(playerId, entry)).Normalize();
     }
 
-    /// <summary>
-    /// Skip-Bo: trägt eine ganze Runde ein und schließt sie ab, oder korrigiert eine alte.
-    /// Alles auf einmal, weil die Punkte des Siegers von den Restkarten aller anderen abhängen.
-    /// </summary>
-    public Game SetSkipBoRound(int round, Guid winnerId, IReadOnlyDictionary<Guid, int> cardsLeft)
+    /// <summary>Spiele mit Rundensiegen: trägt den Sieger ein und schließt die Runde ab, oder korrigiert eine alte.</summary>
+    public Game SetRoundWinner(int round, Guid winnerId)
     {
         RequireRound(round);
         var players = PlayersInRound(round);
-        if (players.All(p => p.Id != winnerId)) throw new GameRuleException("Bitte antippen, wer die Runde gewonnen hat.");
+        if (players.All(p => p.Id != winnerId)) throw new GameRuleException("Wer die Runde gewinnt, muss auch mitgespielt haben.");
 
-        var stock = SkipBoRules.StockSize(players.Count);
-        var entries = ImmutableDictionary.CreateBuilder<Guid, ScoreEntry>();
-        foreach (var player in players.Where(p => p.Id != winnerId))
-        {
-            if (!cardsLeft.TryGetValue(player.Id, out var cards)) throw new GameRuleException($"Die Restkarten von {player.Name} fehlen noch.");
-            if (cards < 1 || cards > stock) throw new GameRuleException($"Bei {player.Name} gehen nur 1 bis {stock} Restkarten.");
-            entries[player.Id] = new ScoreEntry(false, 0, cards);
-        }
-        entries[winnerId] = new ScoreEntry(false, SkipBoRules.WinnerPoints(entries.Values.Sum(e => e.CardsLeft)));
-
-        return (this with { Rounds = Rounds.SetItem(round, Rounds[round] with { Entries = entries.ToImmutable(), Closed = true }) }).Normalize();
+        var entries = players.ToImmutableDictionary(p => p.Id, p => new ScoreEntry(false, p.Id == winnerId ? 1 : 0));
+        return (this with { Rounds = Rounds.SetItem(round, Rounds[round] with { Entries = entries, Closed = true }) }).Normalize();
     }
 
     public Game ClearEntry(int round, Guid playerId)
@@ -245,10 +258,11 @@ public record Game(ImmutableList<Player> Players, ImmutableList<Round> Rounds, G
 
     /// <summary>
     /// Sorgt nach Abschluss oder Korrektur dafür, dass genau dann eine offene Runde existiert,
-    /// wenn das Spiel weitergeht.
+    /// wenn das Spiel weitergeht. Beim Laden wichtig für Skip-Bo-Stände von früher, als es bis 500 Punkte ging.
     /// </summary>
-    private Game Normalize()
+    internal Game Normalize()
     {
+        if (!IsStarted) return this;
         if (Rounds[^1].Closed && !IsFinished) return this with { Rounds = Rounds.Add(Round.DealtBy(NextActive(Rounds[^1].DealerId).Id)) };
 
         if (!Rounds[^1].Closed && Rounds[^1].Entries.IsEmpty && Rounds.Count > 1)
@@ -274,8 +288,8 @@ public record Game(ImmutableList<Player> Players, ImmutableList<Round> Rounds, G
             ?? Players[start];
     }
 
-    private bool ReachedGoal(Player player) => IsSkipBo
-        ? TotalPoints(player.Id) >= SkipBoRules.TargetPoints
+    private bool ReachedGoal(Player player) => CountsWins
+        ? Wins(player.Id) >= GameKinds.WinsNeeded
         : CompletedPhases(player.Id) >= PhaseRules.PhaseCount;
 
     private void RequireSeat()

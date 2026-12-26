@@ -1,6 +1,6 @@
 # Phase 10 Zähler
 
-Zählt Punkte, Phasen und Runden für die Kartenspiele Phase 10 und Skip-Bo. Die App läuft komplett auf dem Handy,
+Zählt Punkte, Phasen und Runden für Phase 10 und Rundensiege für Skip-Bo, UNO und Monopoly Deal. Die App läuft komplett auf dem Handy,
 ohne Server und nach dem ersten Laden auch ohne Internet (Blazor WebAssembly als PWA).
 
 ## Was sie kann
@@ -15,14 +15,22 @@ ohne Server und nach dem ersten Laden auch ohne Internet (Blazor WebAssembly als
 
 Kartenwerte: 1 bis 9 zählen 5, 10 bis 12 zählen 10, Aussetzer 15, Joker 25 Punkte.
 
-### Skip-Bo
+### Skip-Bo, UNO und Monopoly Deal
 
-Die Spielart wählt man vor Spielbeginn oder im Menü. Jede hat ihren eigenen Spielstand, beim Wechseln geht nichts verloren.
+Hier zählt die App keine Punkte, sondern Siege: Wer zuerst zwei Runden gewinnt, gewinnt das Spiel.
 
-- **Runde eintragen:** Sieger antippen, bei den anderen die Restkarten im Spielerstapel eingeben.
-- **Punkte:** Der Sieger bekommt 25 Punkte und 5 für jede Restkarte der anderen. Wer zuerst 500 hat, gewinnt.
-- **Aussehen:** Grün mit oranger Schrift, Phase 10 bleibt blau und gelb.
-- **Austeilen:** Die App zeigt, wie viele Karten jeder bekommt: 30 bei 2 bis 4 Spielern, 20 bei 5 oder 6.
+- **Runde beenden:** Nur den Sieger antippen, er bekommt einen Stern. In der Rundenliste lässt sich das korrigieren.
+- **Spiel wechseln:** Vor Spielbeginn oder im Menü. Jedes Spiel hat seinen eigenen Stand, beim Wechseln geht nichts verloren.
+- **Austeilen:** Die App zeigt, wie viele Karten der Geber jedem gibt.
+
+| Spiel | Spieler | Karten pro Person | Farben |
+|---|---|---|---|
+| Phase 10 | 2 bis 12 | 10 | Blau und Gelb |
+| Skip-Bo | 2 bis 6 | 30, ab 5 Spielern 20 | Grün und Orange |
+| UNO | 2 bis 10 | 7 | Rot und Gelb |
+| Monopoly Deal | 2 bis 5 | 5 | Petrol und Weiß |
+
+Was die Spiele unterscheidet, steht in `Spiel/GameKinds.cs`.
 
 Der Spielstand liegt nur im Browser des Handys, das mitschreibt. Ein Abgleich zwischen mehreren
 Handys ist noch nicht eingebaut. Der Ansatzpunkt dafür ist `IGameStorage` in `Spiel/GameService.cs`.

@@ -8,14 +8,18 @@ window.phase10Display = (() => {
     let awakeRefused = false;
     let queue = Promise.resolve();
 
+    // Farbe der Statusleiste je Spielart, passend zu base-300 in Styles/app.css.
+    const barColors = { phase10: '#0e1f61', skipbo: '#08311a', uno: '#5a0a10', monopolydeal: '#06343a' };
+
     const notify = () => watcher?.invokeMethodAsync('OnDisplayChanged');
 
     function applyTheme() {
         const oled = isOn('oled');
-        const skipBo = localStorage.getItem('phase10:spielart') === 'SkipBo';
+        const saved = localStorage.getItem('phase10:spielart')?.toLowerCase();
+        const game = saved in barColors ? saved : 'phase10';
         document.documentElement.dataset.theme = oled ? 'phase10-oled' : 'phase10';
-        document.documentElement.dataset.game = skipBo ? 'skipbo' : 'phase10';
-        document.querySelector('meta[name="theme-color"]').content = oled ? '#000000' : skipBo ? '#08311a' : '#0e1f61';
+        document.documentElement.dataset.game = game;
+        document.querySelector('meta[name="theme-color"]').content = oled ? '#000000' : barColors[game];
     }
 
     // Der Browser hebt die Sperre auf, sobald die App im Hintergrund ist, und verweigert sie z. B. im Energiesparmodus.
