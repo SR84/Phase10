@@ -49,6 +49,10 @@ ausführen und den Inhalt von `publish/wwwroot` hochladen.
 
 Die Adresse steht in `src/Phase10.Web/TipJar.cs`, z. B. ein Link zu PayPal oder Ko-fi. Solange sie leer ist, erscheint der Menüpunkt „Trinkgeld geben“ nicht.
 
+## OLED-Variante
+
+Im Menü und vor Spielbeginn lässt sich „OLED-Schwarz“ einschalten: echtes Schwarz statt Blau, ohne große gelbe Flächen. Jedes Gerät merkt sich seine Einstellung.
+
 ## Aussehen ändern
 
 Das CSS entsteht aus Tailwind und daisyUI. Quelle ist `src/Phase10.Web/Styles/app.css`, das Ergebnis

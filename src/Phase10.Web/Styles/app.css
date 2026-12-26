@@ -55,6 +55,51 @@
   --font-numeral: "Avenir Next Condensed", "sans-serif-condensed", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
 }
 
+/* OLED-Variante: echtes Schwarz, dort sind die Pixel aus. Große gelbe Flächen werden zu Linien und
+   Schrift, weil Kopfleiste und Hauptknopf stundenlang an derselben Stelle leuchten. */
+[data-theme="phase10-oled"] {
+  --color-base-100: #0a0f24;
+  --color-base-200: #1c2654;
+  --color-base-300: #131a3c;
+  --color-base-content: #e9ecf8;
+  --color-neutral: #131a3c;
+  --p10-line: #2e3b78;
+
+  &,
+  body,
+  .p10-bottom-bar,
+  .p10-row { background: #000; }
+
+  .p10-row:not(.p10-row-editing),
+  .menu,
+  .modal-box { box-shadow: inset 0 0 0 1px var(--p10-line); }
+
+  .p10-row:not(:disabled):active { background: var(--color-base-300); }
+  .p10-bottom-bar { border-top: 1px solid var(--p10-line); }
+
+  .p10-column-rounds {
+    @variant tablet {
+      border-left: 1px solid var(--p10-line);
+      background: #000;
+    }
+  }
+
+  .p10-dealer-bar {
+    border-bottom: 2px solid var(--color-primary);
+    background: #000;
+    color: var(--color-primary);
+  }
+
+  .p10-dealer:focus-visible,
+  .p10-menu-button:focus-visible { outline-color: #fff; }
+
+  .p10-bottom-bar .btn-primary {
+    border: 2px solid var(--color-primary);
+    background: #000;
+    color: var(--color-primary);
+  }
+}
+
 @layer base {
   /* Fester Bildschirm wie bei einer App: die Seite selbst scrollt, zoomt und federt nie. */
   html,
@@ -254,10 +299,45 @@
     outline-offset: -3px;
   }
 
+  .p10-switch {
+    position: relative;
+    flex: none;
+    width: 2.75rem;
+    height: 1.5rem;
+    border: 2px solid currentColor;
+    border-radius: 1rem;
+  }
+
+  .p10-switch::after {
+    content: "";
+    position: absolute;
+    inset: 0.2rem auto 0.2rem 0.2rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: currentColor;
+    transition: translate 0.15s;
+  }
+
+  [aria-checked="true"] > .p10-switch {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+
+  [aria-checked="true"] > .p10-switch::after { translate: 1.25rem; }
+
   .p10-bottom-bar {
     flex: none;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
     background: var(--color-base-300);
+  }
+}
+
+/* Sehr schmale Handys: der Text im Hauptknopf bleibt einzeilig. Außerhalb der Ebenen, damit es daisyUI schlägt. */
+@media (max-width: 22rem) {
+  .p10-bottom-bar .btn {
+    padding-inline: 0.5rem;
+    font-size: 1rem;
   }
 }
 
