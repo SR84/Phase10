@@ -30,6 +30,10 @@
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Players)">Spieler und Kartengeber</button></li>
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Phases)">Alle Phasen</button></li>
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Restart)">Neues Spiel</button></li>
+                @if (TipJar.Url is not "")
+                {
+                    <li><a class="py-3" href="@TipJar.Url" target="_blank" rel="noopener noreferrer" @onclick="() => _menuOpen = false">Trinkgeld geben</a></li>
+                }
             </ul>
         }
     </header>

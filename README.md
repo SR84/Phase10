@@ -45,6 +45,10 @@ Für GitHub Pages liegt ein Workflow bereit:
 Jeder andere Webspace mit HTTPS geht auch, ebenso in einem Unterordner: `dotnet publish src/Phase10.Web -c Release -o publish`
 ausführen und den Inhalt von `publish/wwwroot` hochladen.
 
+## Trinkgeld-Link
+
+Die Adresse steht in `src/Phase10.Web/TipJar.cs`, z. B. ein Link zu PayPal oder Ko-fi. Solange sie leer ist, erscheint der Menüpunkt „Trinkgeld geben“ nicht.
+
 ## Aussehen ändern
 
 Das CSS entsteht aus Tailwind und daisyUI. Quelle ist `src/Phase10.Web/Styles/app.css`, das Ergebnis
