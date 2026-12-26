@@ -1,0 +1,60 @@
+@inject IJSRuntime Js
+@implements IDisposable
+
+@* Einträge für eine Liste mit der Klasse "menu". Was der Browser nicht kann, fehlt. *@
+<li>@Switch("OLED-Schwarz", _state.Oled, () => Set("oled", !_state.Oled))</li>
+@if (_state.CanStayAwake)
+{
+    <li>@Switch("Display bleibt an", _state.Awake, () => Set("awake", !_state.Awake), _state.AwakeRefused ? "Gerät erlaubt es gerade nicht" : null)</li>
+}
+@if (_state.CanFullscreen)
+{
+    <li>@Switch("Vollbild", _state.Fullscreen, () => Browser.InvokeVoid("phase10Display.toggleFullscreen"))</li>
+}
+
+@code {
+    public sealed record DisplayState(bool Oled, bool Awake, bool AwakeRefused, bool Fullscreen, bool CanStayAwake, bool CanFullscreen);
+
+    private DisplayState _state = null!;
+    private DotNetObjectReference<DisplaySwitches>? _self;
+
+    private IJSInProcessRuntime Browser => (IJSInProcessRuntime)Js;
+
+    private RenderFragment Switch(string label, bool on, Action toggle, string? note = null) =>
+        @<button type="button" role="switch" aria-label="@label" aria-checked="@(on ? "true" : "false")" class="flex items-center gap-3 py-3" @onclick="toggle">
+            <span class="flex-1 text-left">
+                @label
+                @if (note is not null)
+                {
+                    <span class="block text-sm text-warning">@note</span>
+                }
+            </span>
+            <span class="p10-switch" aria-hidden="true"></span>
+        </button>;
+
+    protected override void OnInitialized()
+    {
+        _self = DotNetObjectReference.Create(this);
+        Browser.InvokeVoid("phase10Display.watch", _self);
+        OnDisplayChanged();
+    }
+
+    [JSInvokable]
+    public void OnDisplayChanged()
+    {
+        _state = Browser.Invoke<DisplayState>("phase10Display.state");
+        StateHasChanged();
+    }
+
+    private void Set(string name, bool on)
+    {
+        Browser.InvokeVoid("phase10Display.set", name, on);
+        OnDisplayChanged();
+    }
+
+    public void Dispose()
+    {
+        Browser.InvokeVoid("phase10Display.unwatch");
+        _self?.Dispose();
+    }
+}

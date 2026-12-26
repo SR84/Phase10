@@ -49,9 +49,13 @@ ausführen und den Inhalt von `publish/wwwroot` hochladen.
 
 Die Adresse steht in `src/Phase10.Web/TipJar.cs`, z. B. ein Link zu PayPal oder Ko-fi. Solange sie leer ist, erscheint der Menüpunkt „Trinkgeld geben“ nicht.
 
-## OLED-Variante
+## Anzeige einstellen
 
-Im Menü und vor Spielbeginn lässt sich „OLED-Schwarz“ einschalten: echtes Schwarz statt Blau, ohne große gelbe Flächen. Jedes Gerät merkt sich seine Einstellung.
+Im Menü und vor Spielbeginn, jedes Gerät hat seine eigene Einstellung:
+
+- **OLED-Schwarz:** echtes Schwarz statt Blau, ohne große gelbe Flächen.
+- **Display bleibt an:** Der Bildschirm geht nicht aus, solange die App zu sehen ist. Braucht HTTPS.
+- **Vollbild:** Nur im Browser, die installierte App hat ohnehin keine Adressleiste. Muss nach jedem Laden neu eingeschaltet werden, das iPhone kann es nicht.
 
 ## Aussehen ändern
 

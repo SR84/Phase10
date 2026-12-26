@@ -71,7 +71,7 @@
   .p10-row { background: #000; }
 
   .p10-row:not(.p10-row-editing),
-  .menu,
+  .p10-dealer-bar .menu,
   .modal-box { box-shadow: inset 0 0 0 1px var(--p10-line); }
 
   .p10-row:not(:disabled):active { background: var(--color-base-300); }

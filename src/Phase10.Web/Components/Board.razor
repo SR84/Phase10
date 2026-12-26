@@ -26,11 +26,11 @@
         {
             @* Unsichtbare Fläche: Tippen neben das Menü schließt es. *@
             <div class="fixed inset-0" @onclick="() => _menuOpen = false"></div>
-            <ul class="menu menu-lg absolute top-full right-2 mt-2 w-72 rounded-box bg-base-300 text-base-content shadow-xl">
+            <ul class="menu menu-lg absolute top-full right-2 mt-2 max-h-[calc(100dvh-6rem)] w-72 flex-nowrap overflow-y-auto rounded-box bg-base-300 text-base-content shadow-xl">
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Players)">Spieler und Kartengeber</button></li>
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Phases)">Alle Phasen</button></li>
                 <li><button type="button" class="py-3" @onclick="() => Show(View.Restart)">Neues Spiel</button></li>
-                <li><OledSwitch Class="flex items-center gap-3 py-3" /></li>
+                <DisplaySwitches />
                 @if (TipJar.Url is not "")
                 {
                     <li><a class="py-3" href="@TipJar.Url" target="_blank" rel="noopener noreferrer" @onclick="() => _menuOpen = false">Trinkgeld geben</a></li>
