@@ -241,8 +241,9 @@
 
     private int RoundNumber => Current.CurrentRound + 1;
 
-    // Während des Spiels in Sitzreihenfolge, damit der Geber sichtbar weiterwandert. Am Ende nach Platz.
-    private IEnumerable<Player> Rows => Current.IsFinished ? Current.Players.OrderBy(p => Current.Place(p.Id)) : Current.Players;
+    // Nach Platz, bei Gleichstand in Sitzreihenfolge. Der Platz ändert sich erst mit dem Rundenabschluss,
+    // deshalb springt beim Eintragen nichts. Der Geber wandert weiter nach Sitzreihenfolge.
+    private IEnumerable<Player> Rows => Current.Players.OrderBy(p => Current.Place(p.Id));
 
     private string WinsText(Player player) => (GameKinds.WinsNeeded - Current.Wins(player.Id)) switch
     {
